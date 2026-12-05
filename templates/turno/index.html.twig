@@ -1,0 +1,562 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestión de Turno - DVentas{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        body {
+            margin: 0;
+            background-color: #f3f4f6;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #111827;
+        }
+
+        /* --- PANTALLA 1: INICIO SIN TURNO (Estilos idénticos a registro.html.twig) --- */
+        .turno-inicio-contenedor {
+            min-height: 85vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+        .turno-inicio-tarjeta {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        .turno-inicio-tarjeta h1 {
+            margin: 0 0 0.5rem;
+            font-size: 1.4rem;
+            color: #111827;
+        }
+        .turno-inicio-subtitulo {
+            margin: 0 0 1.5rem;
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+        .turno-inicio-icono {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 1.25rem;
+            background-color: #eff6ff;
+            color: #2563eb;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .botones-columna {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        /* --- BOTONES (Paleta exacta de registro.html.twig) --- */
+        .btn-primario,
+        .btn-secundario,
+        .btn-peligro {
+            display: inline-block;
+            text-align: center;
+            text-decoration: none;
+            padding: 0.65rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+        .btn-primario:hover,
+        .btn-secundario:hover,
+        .btn-peligro:hover {
+            opacity: 0.92;
+        }
+        .btn-primario {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+        .btn-secundario {
+            background-color: #e5e7eb;
+            color: #1f2937;
+        }
+        .btn-peligro {
+            background-color: #dc2626;
+            color: #ffffff;
+        }
+        .btn-sm {
+            padding: 0.45rem 0.85rem;
+            font-size: 0.85rem;
+        }
+        .btn-primario[disabled],
+        .btn-secundario[disabled] {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- FORMULARIO Y ALERTAS (Idénticos a registro.html.twig) --- */
+        .campo-form {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+        .campo-form label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.9rem;
+        }
+        .campo-form input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .campo-form input:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        .error-msg,
+        .alerta-error {
+            color: #b91c1c;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            margin-top: 0.35rem;
+            font-size: 0.875rem;
+            text-align: left;
+        }
+        .error-msg ul {
+            margin: 0;
+            padding-left: 1.1rem;
+        }
+        .alerta-error {
+            margin-bottom: 1rem;
+        }
+        .alerta-success {
+            color: #166534;
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+        .botones-form {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        .botones-form > * {
+            flex: 1;
+        }
+
+        /* --- VENTANA EMERGENTE (MODAL CU:04) --- */
+        .modal-fondo {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(17, 24, 39, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            z-index: 1000;
+        }
+        .modal-tarjeta {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-tarjeta h2 {
+            margin: 0 0 0.25rem;
+            font-size: 1.4rem;
+            text-align: center;
+            color: #111827;
+        }
+        .modal-fecha {
+            text-align: center;
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-bottom: 1.25rem;
+        }
+
+        /* --- MENÚ PRINCIPAL DEL TURNO --- */
+        .panel-contenedor {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .panel-bloqueado {
+            filter: blur(2px);
+            pointer-events: none;
+            user-select: none;
+            opacity: 0.65;
+        }
+        .cabecera-tarjeta {
+            background: #ffffff;
+            padding: 1.25rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .cabecera-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.75rem 1.25rem;
+            flex: 1;
+        }
+        .dato-item span {
+            display: block;
+            font-size: 0.8rem;
+            color: #6b7280;
+        }
+        .dato-item strong {
+            font-size: 0.98rem;
+            color: #111827;
+        }
+        .panel-layout {
+            display: grid;
+            grid-template-columns: 230px 1fr;
+            gap: 1.25rem;
+            align-items: start;
+        }
+        @media (max-width: 820px) {
+            .panel-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+        .sidebar-tarjeta {
+            background: #ffffff;
+            padding: 1.25rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+        .sidebar-linea {
+            height: 1px;
+            background-color: #e5e7eb;
+            margin: 0.35rem 0;
+        }
+        .contenido-columna {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+        .modulo-tarjeta {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+        .modulo-encabezado {
+            background-color: #2563eb;
+            color: #ffffff;
+            padding: 0.75rem 1.25rem;
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modulo-cuerpo {
+            padding: 1.25rem;
+        }
+        .subseccion {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        .subseccion:last-child {
+            margin-bottom: 0;
+        }
+        .subseccion-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .subseccion-top h3 {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #111827;
+        }
+        .tabla-datos {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        .tabla-datos th {
+            text-align: left;
+            padding: 0.55rem 0.75rem;
+            background-color: #f9fafb;
+            border-bottom: 1px solid #e5e7eb;
+            color: #374151;
+        }
+        .tabla-datos td {
+            padding: 0.6rem 0.75rem;
+            border-bottom: 1px solid #f3f4f6;
+            color: #6b7280;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+{% if turno is null and not mostrarFormularioSaldos %}
+    <main class="turno-inicio-contenedor">
+        <article class="turno-inicio-tarjeta">
+            <figure class="turno-inicio-icono" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+            </figure>
+
+            <h1>DVentas</h1>
+            <p class="turno-inicio-subtitulo">
+                Hola, <strong>{{ app.user.nombre ?? app.user.email }}</strong>. No hay ningún turno abierto en este momento.
+            </p>
+
+            {% for mensaje in app.flashes('error') %}
+                <p class="alerta-error">{{ mensaje }}</p>
+            {% endfor %}
+            {% for mensaje in app.flashes('success') %}
+                <p class="alerta-success">{{ mensaje }}</p>
+            {% endfor %}
+
+            <nav class="botones-columna">
+                <a href="{{ path('app_turno_index', {'abrir': 1}) }}" class="btn-primario">Abrir Turno</a>
+                <a href="{{ path('app_logout') }}" class="btn-secundario">Salir</a>
+            </nav>
+        </article>
+    </main>
+{% else %}
+        <main class="panel-contenedor {{ (turno is null or modoEdicion or modalAbierto != '') ? 'panel-bloqueado' : '' }}">
+        {% if turno is not null %}
+            {% for mensaje in app.flashes('error') %}
+                <p class="alerta-error">{{ mensaje }}</p>
+            {% endfor %}
+            {% for mensaje in app.flashes('success') %}
+                <p class="alerta-success">{{ mensaje }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <header class="cabecera-tarjeta">
+            <section class="cabecera-grid">
+                <p class="dato-item" style="margin:0;">
+                    <span>Tarjetas SUBE Inicial</span>
+                    <strong>$ {{ turno ? turno.tarjetasInicial|number_format(2, ',', '.') : '0,00' }}</strong>
+                </p>
+                <p class="dato-item" style="margin:0;">
+                    <span>Saldo SUBE Inicial</span>
+                    <strong>$ {{ turno ? turno.subeInicial|number_format(2, ',', '.') : '0,00' }}</strong>
+                </p>
+                <p class="dato-item" style="margin:0;">
+                    <span>Carga Virtual Inicial</span>
+                    <strong>$ {{ turno ? turno.cargaVirtualInicial|number_format(2, ',', '.') : '0,00' }}</strong>
+                </p>
+                <p class="dato-item" style="margin:0;">
+                    <span>Efectivo Inicial</span>
+                    <strong>$ {{ turno ? turno.efectivoInicial|number_format(2, ',', '.') : '0,00' }}</strong>
+                </p>
+                <p class="dato-item" style="margin:0;">
+                    <span>A cargo del turno</span>
+                    <strong>{{ turno ? turno.nombresResponsables : '-' }}</strong>
+                </p>
+                <p class="dato-item" style="margin:0;">
+                    <span>Fecha / Turno</span>
+                    <strong>{{ fechaSistema|date('d/m/Y') }} — Turno {{ turno ? turno.numeroTurno : '-' }}</strong>
+                </p>
+            </section>
+
+            <nav>
+                {% if turno is not null and puedeEditarCabecera %}
+                    <a href="{{ path('app_turno_index', {'editar': 1}) }}" class="btn-secundario btn-sm">Editar cabecera</a>
+                {% else %}
+                    <button type="button" class="btn-secundario btn-sm" disabled title="No editable: ya existen ventas registradas (RN07)">Editar cabecera</button>
+                {% endif %}
+            </nav>
+        </header>
+
+        <section class="panel-layout">
+            <aside class="sidebar-tarjeta">
+                <a href="#" class="btn-primario">Stock</a>
+                <a href="#" class="btn-primario">Generar archivo de Reportes</a>
+                <a href="#" class="btn-primario">Examinar Reportes</a>
+                <a href="#" class="btn-primario">Agregar Producto</a>
+                <a href="#" class="btn-primario">Agregar Categoría</a>
+                <hr class="sidebar-linea" style="border:0; width:100%;">
+                <a href="#" class="btn-peligro">Cierre de Caja</a>
+                <a href="{{ path('app_logout') }}" class="btn-secundario">Salir</a>
+            </aside>
+
+            <section class="contenido-columna">
+                                <article class="modulo-tarjeta">
+                    <header class="modulo-encabezado">
+                        <span>Movimientos de caja</span>
+                    </header>
+                    <section class="modulo-cuerpo">
+                        {# SUBMÓDULO EGRESOS (CU:05 y CU:06) #}
+                        <article class="subseccion">
+                            <header class="subseccion-top">
+                                <h3>Egresos</h3>
+                                <a href="{{ path('app_turno_index', {'modal': 'egreso'}) }}" class="btn-primario btn-sm">Nuevo Egreso</a>
+                            </header>
+
+                            {% if egresos is empty %}
+                                <p style="margin:0; font-size:0.875rem; color:#6b7280;">Sin egresos registrados en este turno.</p>
+                            {% else %}
+                                <section style="display:grid; grid-template-columns: 1.4fr 1.4fr 1fr 120px; gap:0.5rem; align-items:center; padding:0.5rem 0.75rem; background:#f9fafb; border-bottom:1px solid #e5e7eb; font-size:0.85rem; font-weight:600; color:#374151;">
+                                    <span>Tipo de Egreso</span>
+                                    <span>Nombre</span>
+                                    <span>Importe</span>
+                                    <span style="text-align:right;">Acciones</span>
+                                </section>
+                                {% for egreso in egresos %}
+                                    <section style="display:grid; grid-template-columns: 1.4fr 1.4fr 1fr 120px; gap:0.5rem; align-items:center; padding:0.55rem 0.75rem; border-bottom:1px solid #f3f4f6; font-size:0.9rem;">
+                                        <span><strong>{{ egreso.tipoEgreso.nombre }}</strong></span>
+                                        <span>
+                                            {{ egreso.nombreDestinatario }}
+                                            {% if egreso.nota %}<small style="display:block; color:#6b7280;">{{ egreso.nota }}</small>{% endif %}
+                                        </span>
+                                        <strong>$ {{ egreso.importe|number_format(2, ',', '.') }}</strong>
+                                        <span style="display:flex; align-items:center; justify-content:flex-end; gap:0.4rem;">
+                                            {% if egreso.urlFacturaFoto %}
+                                                <a href="{{ asset(egreso.urlFacturaFoto) }}" target="_blank" class="btn-secundario btn-sm">Vista</a>
+                                            {% endif %}
+                                            <form method="post" action="{{ path('app_caja_eliminar_egreso', {'id': egreso.id}) }}" onsubmit="return confirm('¿Desea eliminar este egreso?');" style="margin:0; display:inline-flex;">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('eliminar_egreso_' ~ egreso.id) }}">
+                                                <button type="submit" class="btn-peligro btn-sm" title="Eliminar egreso">X</button>
+                                            </form>
+                                        </span>
+                                    </section>
+                                {% endfor %}
+                            {% endif %}
+                        </article>
+
+                        {# SUBMÓDULO INGRESOS EXTERNOS (CU:07) #}
+                        <article class="subseccion">
+                            <header class="subseccion-top">
+                                <h3>Ingresos Externos</h3>
+                                <a href="{{ path('app_turno_index', {'modal': 'ingreso'}) }}" class="btn-primario btn-sm">Nuevo Ingreso</a>
+                            </header>
+
+                            {% if ingresos is empty %}
+                                <p style="margin:0; font-size:0.875rem; color:#6b7280;">Sin ingresos externos registrados en este turno.</p>
+                            {% else %}
+                                <section style="display:grid; grid-template-columns: 1.8fr 1fr 120px; gap:0.5rem; align-items:center; padding:0.5rem 0.75rem; background:#f9fafb; border-bottom:1px solid #e5e7eb; font-size:0.85rem; font-weight:600; color:#374151;">
+                                    <span>Tipo de Ingreso</span>
+                                    <span>Importe</span>
+                                    <span style="text-align:right;">Acción</span>
+                                </section>
+                                {% for ingreso in ingresos %}
+                                    <section style="display:grid; grid-template-columns: 1.8fr 1fr 120px; gap:0.5rem; align-items:center; padding:0.55rem 0.75rem; border-bottom:1px solid #f3f4f6; font-size:0.9rem;">
+                                        <span><strong>{{ ingreso.tipoIngreso.nombre }}</strong> <small style="color:#6b7280;">({{ ingreso.fechaHora|date('H:i') }})</small></span>
+                                        <strong>$ {{ ingreso.importe|number_format(2, ',', '.') }}</strong>
+                                        <span style="display:flex; justify-content:flex-end;">
+                                            <form method="post" action="{{ path('app_caja_eliminar_ingreso', {'id': ingreso.id}) }}" onsubmit="return confirm('¿Desea eliminar este ingreso externo?');" style="margin:0; display:inline-flex;">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('eliminar_ingreso_' ~ ingreso.id) }}">
+                                                <button type="submit" class="btn-peligro btn-sm" title="Eliminar ingreso">X</button>
+                                            </form>
+                                        </span>
+                                    </section>
+                                {% endfor %}
+                            {% endif %}
+                        </article>
+                    </section>
+                </article>
+
+                <article class="modulo-tarjeta">
+                    <header class="modulo-encabezado">
+                        <span>Ventas</span>
+                        <a href="#" class="btn-primario btn-sm">Nueva Venta</a>
+                    </header>
+                    <section class="modulo-cuerpo">
+                        <p style="margin:0; font-size:0.875rem; color:#6b7280;">Aún no se realizaron ventas en este turno.</p>
+                    </section>
+                </article>
+            </section>
+        </section>
+    </main>
+
+    {% if (turno is null and mostrarFormularioSaldos) or modoEdicion %}
+        <dialog open class="modal-fondo" style="border:none; width:100%; height:100%; max-width:none; max-height:none;">
+            <article class="modal-tarjeta">
+                <h2>{{ modoEdicion ? 'Editar Saldos Iniciales' : 'Saldos Iniciales del Turno' }}</h2>
+                <p class="modal-fecha">Fecha: {{ fechaSistema|date('d/m/Y') }}</p>
+
+                {% for mensaje in app.flashes('error') %}
+                    <p class="alerta-error">{{ mensaje }}</p>
+                {% endfor %}
+
+                {{ form_start(form, {'attr': {'novalidate': 'novalidate'}}) }}
+                    <p class="campo-form">
+                        {{ form_label(form.efectivoInicial) }}
+                        {{ form_widget(form.efectivoInicial) }}
+                        {% if form.efectivoInicial.vars.errors|length > 0 %}
+                            <span class="error-msg" style="display:block;">{{ form_errors(form.efectivoInicial) }}</span>
+                        {% endif %}
+                    </p>
+
+                    <p class="campo-form">
+                        {{ form_label(form.subeInicial) }}
+                        {{ form_widget(form.subeInicial) }}
+                        {% if form.subeInicial.vars.errors|length > 0 %}
+                            <span class="error-msg" style="display:block;">{{ form_errors(form.subeInicial) }}</span>
+                        {% endif %}
+                    </p>
+
+                    <p class="campo-form">
+                        {{ form_label(form.cargaVirtualInicial) }}
+                        {{ form_widget(form.cargaVirtualInicial) }}
+                        {% if form.cargaVirtualInicial.vars.errors|length > 0 %}
+                            <span class="error-msg" style="display:block;">{{ form_errors(form.cargaVirtualInicial) }}</span>
+                        {% endif %}
+                    </p>
+
+                    <p class="campo-form">
+                        {{ form_label(form.tarjetasInicial) }}
+                        {{ form_widget(form.tarjetasInicial) }}
+                        {% if form.tarjetasInicial.vars.errors|length > 0 %}
+                            <span class="error-msg" style="display:block;">{{ form_errors(form.tarjetasInicial) }}</span>
+                        {% endif %}
+                    </p>
+
+                    <p class="campo-form">
+                        {{ form_label(form.nombresResponsables) }}
+                        {{ form_widget(form.nombresResponsables) }}
+                        {% if form.nombresResponsables.vars.errors|length > 0 %}
+                            <span class="error-msg" style="display:block;">{{ form_errors(form.nombresResponsables) }}</span>
+                        {% endif %}
+                    </p>
+
+                    <nav class="botones-form">
+                        <button type="submit" class="btn-primario">Guardar</button>
+                        <a href="{{ path('app_turno_index') }}" class="btn-secundario">Cancelar</a>
+                    </nav>
+                {{ form_end(form) }}
+            </article>
+        </dialog>
+    {% endif %}
+        {% include 'turno/_modales_caja.html.twig' %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Iniciar Sesión - DVentas{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .registro-contenedor {
+            min-height: 85vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background-color: #f3f4f6;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+        .registro-tarjeta {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+        }
+        .registro-tarjeta h1 {
+            margin: 0 0 1.25rem;
+            font-size: 1.4rem;
+            text-align: center;
+            color: #111827;
+        }
+        .campo-form {
+            margin-bottom: 1rem;
+        }
+        .campo-form label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-weight: 600;
+            color: #374151;
+        }
+        .campo-form input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+        }
+        .alerta-error {
+            color: #b91c1c;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+        .botones-form {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        .btn-registrar,
+        .btn-salir {
+            flex: 1;
+            text-align: center;
+            text-decoration: none;
+            padding: 0.65rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-registrar {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+        .btn-salir {
+            background-color: #e5e7eb;
+            color: #1f2937;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="registro-contenedor">
+    <div class="registro-tarjeta">
+        <h1>Iniciar Sesión</h1>
+
+        {% if error is defined and error %}
+            <div class="alerta-error">
+                {{ error.messageKey|trans(error.messageData, 'security') }}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_login') }}">
+            <div class="campo-form">
+                <label for="inputEmail">E-mail</label>
+                <input
+                    type="email"
+                    id="inputEmail"
+                    name="_username"
+                    value="{{ last_username|default('') }}"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="campo-form">
+                <label for="inputPassword">Contraseña</label>
+                <input
+                    type="password"
+                    id="inputPassword"
+                    name="_password"
+                    required
+                >
+            </div>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+            <div class="botones-form">
+                <button type="submit" class="btn-registrar">Iniciar Sesión</button>
+                <a href="{{ path('app_registro') }}" class="btn-salir">Registrarse</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
