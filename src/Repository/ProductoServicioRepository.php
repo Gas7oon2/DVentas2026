@@ -16,28 +16,47 @@ class ProductoServicioRepository extends ServiceEntityRepository
         parent::__construct($registry, ProductoServicio::class);
     }
 
-//    /**
-//     * @return ProductoServicio[] Returns an array of ProductoServicio objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('p')
-//            ->andWhere('p.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('p.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    public function existeNombre(string $nombre): bool
+    {
+        $cantidad = (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->andWhere('LOWER(p.nombre) = LOWER(:nombre)')
+            ->setParameter('nombre', trim($nombre))
+            ->getQuery()
+            ->getSingleScalarResult();
 
-//    public function findOneBySomeField($value): ?ProductoServicio
-//    {
-//        return $this->createQueryBuilder('p')
-//            ->andWhere('p.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+        return $cantidad > 0;
+    }
+
+    public function existeCodigo(string $codigo): bool
+    {
+        $cantidad = (int) $this->createQueryBuilder('p')
+            ->select('COUNT(p.id)')
+            ->andWhere('p.codigo = :codigo')
+            ->setParameter('codigo', trim($codigo))
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return $cantidad > 0;
+    }
+
+    public function buscarPorCodigo(string $codigo): ?ProductoServicio
+    {
+        return $this->createQueryBuilder('p')
+            ->andWhere('p.codigo = :codigo')
+            ->andWhere('p.activo = :activo')
+            ->setParameter('codigo', trim($codigo))
+            ->setParameter('activo', true)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    public function guardar(ProductoServicio $producto, bool $flush = true): void
+    {
+        $this->getEntityManager()->persist($producto);
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
 }
+

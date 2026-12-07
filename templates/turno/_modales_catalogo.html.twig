@@ -1,0 +1,108 @@
+{# MODAL: AGREGAR NUEVA CATEGORÍA (CU:11) #}
+{% if modalAbierto == 'categoria' %}
+    <dialog open class="modal-fondo" style="border:none; width:100%; height:100%; max-width:none; max-height:none;">
+        <article class="modal-tarjeta">
+            <h2>Agregar Nueva Categoría</h2>
+            <p class="modal-fecha">Clasificación de productos del inventario</p>
+
+            {% for mensaje in app.flashes('error') %}
+                <p class="alerta-error">{{ mensaje }}</p>
+            {% endfor %}
+
+            {{ form_start(formCategoria, {'attr': {'novalidate': 'novalidate'}}) }}
+                <p class="campo-form">
+                    {{ form_label(formCategoria.nombre) }}
+                    {{ form_widget(formCategoria.nombre) }}
+                </p>
+
+                <p class="campo-form">
+                    {{ form_label(formCategoria.descripcion) }}
+                    {{ form_widget(formCategoria.descripcion, {'attr': {'style': 'width:100%; box-sizing:border-box; padding:0.6rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.95rem; font-family:inherit;'}}) }}
+                </p>
+
+                <nav class="botones-form">
+                    <button type="submit" class="btn-primario">Guardar</button>
+                    <a href="{{ path('app_turno_index') }}" class="btn-secundario">Cancelar</a>
+                </nav>
+            {{ form_end(formCategoria) }}
+        </article>
+    </dialog>
+{% endif %}
+
+{# MODAL: AGREGAR NUEVO PRODUCTO (CU:10) #}
+{% if modalAbierto == 'producto' %}
+    <dialog open class="modal-fondo" style="border:none; width:100%; height:100%; max-width:none; max-height:none;">
+        <article class="modal-tarjeta">
+            <h2>Agregar Nuevo Producto</h2>
+            <p class="modal-fecha">Alta de producto y stock inicial</p>
+
+            {% for mensaje in app.flashes('error') %}
+                <p class="alerta-error">{{ mensaje }}</p>
+            {% endfor %}
+
+            {{ form_start(formProducto, {'attr': {'novalidate': 'novalidate'}}) }}
+                <p class="campo-form">
+                    {{ form_label(formProducto.nombre) }}
+                    {{ form_widget(formProducto.nombre) }}
+                </p>
+
+                <p class="campo-form">
+                    {{ form_label(formProducto.categoria) }}
+                    {{ form_widget(formProducto.categoria, {'attr': {'style': 'width:100%; padding:0.6rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.95rem;'}}) }}
+                </p>
+
+                <p class="campo-form">
+                    {{ form_label(formProducto.codigo) }}
+                    {{ form_widget(formProducto.codigo) }}
+                </p>
+
+                <p class="campo-form">
+                    {{ form_label(formProducto.precioCompra) }}
+                    {{ form_widget(formProducto.precioCompra) }}
+                </p>
+
+                <p class="campo-form">
+                    {{ form_label(formProducto.precioVenta) }}
+                    {{ form_widget(formProducto.precioVenta) }}
+                </p>
+
+                <p class="campo-form">
+                    <label for="input-ganancia-calculada">Ganancia estimada ($)</label>
+                    <input type="text" id="input-ganancia-calculada" readonly value="$ 0,00" style="background-color:#f9fafb; color:#166534; font-weight:600;">
+                </p>
+
+                <p class="campo-form">
+                    {{ form_label(formProducto.cantidadActual) }}
+                    {{ form_widget(formProducto.cantidadActual) }}
+                </p>
+
+                <nav class="botones-form">
+                    <button type="submit" class="btn-primario">Guardar</button>
+                    <a href="{{ path('app_turno_index') }}" class="btn-secundario">Cancelar</a>
+                </nav>
+            {{ form_end(formProducto) }}
+        </article>
+    </dialog>
+
+    <script>
+        (function () {
+            const inputCompra = document.getElementById('{{ formProducto.precioCompra.vars.id }}');
+            const inputVenta = document.getElementById('{{ formProducto.precioVenta.vars.id }}');
+            const inputGanancia = document.getElementById('input-ganancia-calculada');
+
+            function calcularGanancia() {
+                if (!inputCompra || !inputVenta || !inputGanancia) return;
+                const compra = parseFloat(inputCompra.value) || 0;
+                const venta = parseFloat(inputVenta.value) || 0;
+                const ganancia = venta - compra;
+                inputGanancia.value = '$ ' + ganancia.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                inputGanancia.style.color = ganancia >= 0 ? '#166534' : '#b91c1c';
+            }
+
+            if (inputCompra && inputVenta) {
+                inputCompra.addEventListener('input', calcularGanancia);
+                inputVenta.addEventListener('input', calcularGanancia);
+            }
+        })();
+    </script>
+{% endif %}

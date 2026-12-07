@@ -2,13 +2,17 @@
 
 namespace App\Controller;
 
+use App\Entity\Categoria;
 use App\Entity\EgresoCaja;
 use App\Entity\IngresoExterno;
+use App\Entity\ProductoServicio;
 use App\Entity\Turno;
 use App\Entity\Usuario;
 use App\Form\AbrirTurnoType;
+use App\Form\CategoriaType;
 use App\Form\EgresoCajaType;
 use App\Form\IngresoExternoType;
+use App\Form\ProductoType;
 use App\Servicio\Interfaz\MovimientoCajaServicioInterfaz;
 use App\Servicio\Interfaz\TurnoServicioInterfaz;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -86,6 +90,14 @@ class TurnoController extends AbstractController
             'action' => $this->generateUrl('app_caja_nuevo_ingreso'),
         ]);
 
+        $formCategoria = $this->createForm(CategoriaType::class, new Categoria(), [
+            'action' => $this->generateUrl('app_catalogo_nueva_categoria'),
+        ]);
+
+        $formProducto = $this->createForm(ProductoType::class, new ProductoServicio(), [
+            'action' => $this->generateUrl('app_catalogo_nuevo_producto'),
+        ]);
+
         return $this->render('turno/index.html.twig', [
             'turno' => $turnoEnCurso,
             'fechaSistema' => $turnoEnCurso ? $turnoEnCurso->getFecha() : new \DateTime(),
@@ -96,6 +108,8 @@ class TurnoController extends AbstractController
             'form' => $form->createView(),
             'formEgreso' => $formEgreso->createView(),
             'formIngreso' => $formIngreso->createView(),
+            'formCategoria' => $formCategoria->createView(),
+            'formProducto' => $formProducto->createView(),
             'egresos' => $turnoEnCurso ? $this->movimientoCajaServicio->listarEgresosDelTurno($turnoEnCurso) : [],
             'ingresos' => $turnoEnCurso ? $this->movimientoCajaServicio->listarIngresosDelTurno($turnoEnCurso) : [],
         ]);

@@ -402,8 +402,8 @@
                 <a href="#" class="btn-primario">Stock</a>
                 <a href="#" class="btn-primario">Generar archivo de Reportes</a>
                 <a href="#" class="btn-primario">Examinar Reportes</a>
-                <a href="#" class="btn-primario">Agregar Producto</a>
-                <a href="#" class="btn-primario">Agregar Categoría</a>
+                <a href="{{ path('app_turno_index', {'modal': 'producto'}) }}" class="btn-primario">Agregar Producto</a>
+                <a href="{{ path('app_turno_index', {'modal': 'categoria'}) }}" class="btn-primario">Agregar Categoría</a>
                 <hr class="sidebar-linea" style="border:0; width:100%;">
                 <a href="#" class="btn-peligro">Cierre de Caja</a>
                 <a href="{{ path('app_logout') }}" class="btn-secundario">Salir</a>
@@ -558,5 +558,6 @@
         </dialog>
     {% endif %}
         {% include 'turno/_modales_caja.html.twig' %}
+        {% include 'turno/_modales_catalogo.html.twig' %}
 {% endif %}
 {% endblock %}

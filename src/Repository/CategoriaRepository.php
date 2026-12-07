@@ -16,28 +16,37 @@ class CategoriaRepository extends ServiceEntityRepository
         parent::__construct($registry, Categoria::class);
     }
 
-//    /**
-//     * @return Categoria[] Returns an array of Categoria objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('c')
-//            ->andWhere('c.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('c.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    /**
+     * @return Categoria[]
+     */
+    public function listarActivas(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->andWhere('c.activo = :activo')
+            ->setParameter('activo', true)
+            ->orderBy('c.nombre', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 
-//    public function findOneBySomeField($value): ?Categoria
-//    {
-//        return $this->createQueryBuilder('c')
-//            ->andWhere('c.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    public function existeNombre(string $nombre): bool
+    {
+        $cantidad = (int) $this->createQueryBuilder('c')
+            ->select('COUNT(c.id)')
+            ->andWhere('LOWER(c.nombre) = LOWER(:nombre)')
+            ->setParameter('nombre', trim($nombre))
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return $cantidad > 0;
+    }
+
+    public function guardar(Categoria $categoria, bool $flush = true): void
+    {
+        $this->getEntityManager()->persist($categoria);
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
 }
+
