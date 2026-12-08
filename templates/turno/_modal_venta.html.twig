@@ -1,0 +1,98 @@
+{# MODAL: REGISTRAR VENTA (CU:08) #}
+{% if modalAbierto == 'venta' or modalAbierto == 'venta_pago' %}
+    {% set totalCarrito = 0 %}
+    {% for item in carritoVenta %}
+        {% set totalCarrito = totalCarrito + item.subTotal %}
+    {% endfor %}
+
+    <dialog open class="modal-fondo" style="border:none; width:100%; height:100%; max-width:none; max-height:none;">
+        <article class="modal-tarjeta" style="max-width:680px;">
+            <h2>Nueva Venta</h2>
+            <p class="modal-fecha">
+                Turno N° {{ turno.numeroTurno }} — Servicios rápidos: <strong>1001</strong> (Carga SUBE) | <strong>1002</strong> (Carga Virtual)
+            </p>
+
+            {% for mensaje in app.flashes('error') %}
+                <p class="alerta-error">{{ mensaje }}</p>
+            {% endfor %}
+
+            {# FORMULARIO PARA AGREGAR PRODUCTO O SERVICIO #}
+            <form method="post" action="{{ path('app_venta_agregar_item') }}" style="display:grid; grid-template-columns: 1.5fr 1fr auto; gap:0.65rem; align-items:end; margin-bottom:1.25rem;">
+                <p class="campo-form" style="margin:0;">
+                    <label for="venta-codigo">Código</label>
+                    <input type="text" id="venta-codigo" name="codigo" placeholder="Escanear o escribir código" autofocus autocomplete="off">
+                </p>
+
+                <p class="campo-form" style="margin:0;">
+                    <label for="venta-cantidad-importe">Cantidad / Importe ($)</label>
+                    <input type="number" id="venta-cantidad-importe" name="cantidad_importe" step="0.01" min="0.01" value="1" placeholder="1">
+                </p>
+
+                <button type="submit" class="btn-primario" style="height:40px;">Generar</button>
+            </form>
+
+            {# TABLA DE ÍTEMS DE LA VENTA ACTUAL #}
+            <section style="border:1px solid #e5e7eb; border-radius:8px; overflow:hidden; margin-bottom:1.25rem;">
+                <header style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr 48px; gap:0.5rem; padding:0.6rem 0.75rem; background:#f9fafb; border-bottom:1px solid #e5e7eb; font-size:0.85rem; font-weight:600; color:#374151;">
+                    <span>Producto / Servicio</span>
+                    <span>Cant.</span>
+                    <span>Precio</span>
+                    <span>Subtotal</span>
+                    <span style="text-align:center;">Quitar</span>
+                </header>
+
+                {% if carritoVenta is empty %}
+                    <p style="margin:0; padding:1rem; text-align:center; font-size:0.875rem; color:#6b7280;">
+                        No hay ítems cargados en esta venta todavía.
+                    </p>
+                {% else %}
+                    {% for item in carritoVenta %}
+                        <section style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr 48px; gap:0.5rem; align-items:center; padding:0.55rem 0.75rem; border-bottom:1px solid #f3f4f6; font-size:0.9rem;">
+                            <span>
+                                <strong>{{ item.nombre }}</strong>
+                                <small style="display:block; color:#6b7280;">Cód: {{ item.codigo }}</small>
+                            </span>
+                            <span>{{ item.tipo == 'PRODUCTO' ? item.cantidad ~ ' u.' : 'Recarga' }}</span>
+                            <span>{{ item.precioUnitario is not null ? '$ ' ~ item.precioUnitario|number_format(2, ',', '.') : '—' }}</span>
+                            <strong>$ {{ item.subTotal|number_format(2, ',', '.') }}</strong>
+                            <form method="post" action="{{ path('app_venta_quitar_item', {'indice': loop.index0}) }}" style="margin:0; text-align:center;">
+                                <button type="submit" class="btn-peligro btn-sm" title="Quitar ítem">X</button>
+                            </form>
+                        </section>
+                    {% endfor %}
+                {% endif %}
+
+                <footer style="display:flex; justify-content:space-between; align-items:center; padding:0.75rem 1rem; background:#eff6ff; font-size:1.05rem;">
+                    <strong>Total de la Venta</strong>
+                    <strong style="color:#1d4ed8; font-size:1.2rem;">$ {{ totalCarrito|number_format(2, ',', '.') }}</strong>
+                </footer>
+            </section>
+
+            <nav class="botones-form" style="margin-top:0;">
+                {% if carritoVenta is not empty %}
+                    <a href="{{ path('app_turno_index', {'modal': 'venta_pago'}) }}" class="btn-primario">Ticket</a>
+                {% else %}
+                    <button type="button" class="btn-primario" disabled>Ticket</button>
+                {% endif %}
+                <a href="{{ path('app_venta_cancelar') }}" class="btn-secundario">Salir</a>
+            </nav>
+        </article>
+    </dialog>
+
+    {# VENTANA EMERGENTE SECUNDARIA: MÉTODO DE PAGO (RN03 CU:08) #}
+    {% if modalAbierto == 'venta_pago' and carritoVenta is not empty %}
+        <dialog open class="modal-fondo" style="border:none; width:100%; height:100%; max-width:none; max-height:none; z-index:1100; background-color:rgba(17, 24, 39, 0.7);">
+            <article class="modal-tarjeta" style="max-width:380px; text-align:center;">
+                <h2>Método de Pago</h2>
+                <p class="modal-fecha">Total a cobrar: <strong>$ {{ totalCarrito|number_format(2, ',', '.') }}</strong></p>
+
+                <form method="post" action="{{ path('app_venta_confirmar') }}" class="botones-columna">
+                    <button type="submit" name="metodo_pago" value="Efectivo" class="btn-primario">Efectivo</button>
+                    <button type="submit" name="metodo_pago" value="Transferencia" class="btn-primario">Transferencia</button>
+                    <button type="submit" name="metodo_pago" value="Tarjeta" class="btn-primario">Tarjeta</button>
+                    <a href="{{ path('app_turno_index', {'modal': 'venta'}) }}" class="btn-secundario" style="margin-top:0.4rem;">Volver al detalle</a>
+                </form>
+            </article>
+        </dialog>
+    {% endif %}
+{% endif %}

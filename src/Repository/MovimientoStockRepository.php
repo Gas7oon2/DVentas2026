@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Entity\DetalleVenta;
 use App\Entity\MovimientoStock;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -16,28 +17,24 @@ class MovimientoStockRepository extends ServiceEntityRepository
         parent::__construct($registry, MovimientoStock::class);
     }
 
-//    /**
-//     * @return MovimientoStock[] Returns an array of MovimientoStock objects
-//     */
-//    public function findByExampleField($value): array
-//    {
-//        return $this->createQueryBuilder('m')
-//            ->andWhere('m.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->orderBy('m.id', 'ASC')
-//            ->setMaxResults(10)
-//            ->getQuery()
-//            ->getResult()
-//        ;
-//    }
+    public function buscarPorDetalleVenta(DetalleVenta $detalle): ?MovimientoStock
+    {
+        return $this->findOneBy(['detalleVenta' => $detalle]);
+    }
 
-//    public function findOneBySomeField($value): ?MovimientoStock
-//    {
-//        return $this->createQueryBuilder('m')
-//            ->andWhere('m.exampleField = :val')
-//            ->setParameter('val', $value)
-//            ->getQuery()
-//            ->getOneOrNullResult()
-//        ;
-//    }
+    public function guardar(MovimientoStock $movimiento, bool $flush = true): void
+    {
+        $this->getEntityManager()->persist($movimiento);
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
+
+    public function eliminar(MovimientoStock $movimiento, bool $flush = true): void
+    {
+        $this->getEntityManager()->remove($movimiento);
+        if ($flush) {
+            $this->getEntityManager()->flush();
+        }
+    }
 }

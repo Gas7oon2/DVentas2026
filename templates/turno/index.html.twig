@@ -484,14 +484,47 @@
                         </article>
                     </section>
                 </article>
-
                 <article class="modulo-tarjeta">
                     <header class="modulo-encabezado">
                         <span>Ventas</span>
-                        <a href="#" class="btn-primario btn-sm">Nueva Venta</a>
+                        <a href="{{ path('app_turno_index', {'modal': 'venta'}) }}" class="btn-secundario btn-sm" style="background-color:#ffffff; color:#1d4ed8; font-weight:700; box-shadow:0 1px 3px rgba(0,0,0,0.18);">+ Nueva Venta</a>
                     </header>
                     <section class="modulo-cuerpo">
-                        <p style="margin:0; font-size:0.875rem; color:#6b7280;">Aún no se realizaron ventas en este turno.</p>
+                        {% if ventas is empty %}
+                            <p style="margin:0; font-size:0.875rem; color:#6b7280;">Aún no se realizaron ventas en este turno.</p>
+                        {% else %}
+                            <section style="display:grid; grid-template-columns: 90px 110px 1fr 110px 60px; gap:0.5rem; align-items:center; padding:0.5rem 0.75rem; background:#f9fafb; border-bottom:1px solid #e5e7eb; font-size:0.85rem; font-weight:600; color:#374151;">
+                                <span>Hora</span>
+                                <span>Pago</span>
+                                <span>Detalle</span>
+                                <span>Total</span>
+                                <span style="text-align:right;">Anular</span>
+                            </section>
+                            {% for venta in ventas %}
+                                <section style="display:grid; grid-template-columns: 90px 110px 1fr 110px 60px; gap:0.5rem; align-items:center; padding:0.55rem 0.75rem; border-bottom:1px solid #f3f4f6; font-size:0.9rem;">
+                                    <span>{{ venta.fechaHora|date('H:i') }}</span>
+                                    <span><strong>{{ venta.metodoPago }}</strong></span>
+                                    <span>
+                                        {% for det in venta.detalleVentas %}
+                                            <small style="display:block; color:#374151;">
+                                                {{ det.productoServicio.nombre }}
+                                                {% if det.cantidad is not null %}
+                                                    ({{ det.cantidad }} × $ {{ det.importe|number_format(2, ',', '.') }})
+                                                {% endif %}
+                                                — $ {{ det.subTotal|number_format(2, ',', '.') }}
+                                            </small>
+                                        {% endfor %}
+                                    </span>
+                                    <strong>$ {{ venta.totalVenta|number_format(2, ',', '.') }}</strong>
+                                    <span style="display:flex; justify-content:flex-end;">
+                                        <form method="post" action="{{ path('app_venta_anular', {'id': venta.id}) }}" onsubmit="return confirm('¿Desea anular esta venta y devolver el stock?');" style="margin:0; display:inline-flex;">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('anular_venta_' ~ venta.id) }}">
+                                            <button type="submit" class="btn-peligro btn-sm" title="Anular venta">X</button>
+                                        </form>
+                                    </span>
+                                </section>
+                            {% endfor %}
+                        {% endif %}
                     </section>
                 </article>
             </section>
@@ -559,5 +592,6 @@
     {% endif %}
         {% include 'turno/_modales_caja.html.twig' %}
         {% include 'turno/_modales_catalogo.html.twig' %}
+        {% include 'turno/_modal_venta.html.twig' %}
 {% endif %}
 {% endblock %}
