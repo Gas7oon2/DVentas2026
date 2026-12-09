@@ -37,4 +37,18 @@ class MovimientoStockRepository extends ServiceEntityRepository
             $this->getEntityManager()->flush();
         }
     }
+
+    /**
+     * @return MovimientoStock[]
+     */
+    public function listarPorTurno(\App\Entity\Turno $turno, int $limite = 20): array
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.turno = :turno')
+            ->setParameter('turno', $turno)
+            ->orderBy('m.fechaHora', 'DESC')
+            ->setMaxResults($limite)
+            ->getQuery()
+            ->getResult();
+    }
 }

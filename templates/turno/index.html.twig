@@ -399,7 +399,7 @@
 
         <section class="panel-layout">
             <aside class="sidebar-tarjeta">
-                <a href="#" class="btn-primario">Stock</a>
+                <a href="{{ path('app_stock_index') }}" target="_blank" rel="noopener noreferrer" class="btn-primario">Stock</a>
                 <a href="#" class="btn-primario">Generar archivo de Reportes</a>
                 <a href="#" class="btn-primario">Examinar Reportes</a>
                 <a href="{{ path('app_turno_index', {'modal': 'producto'}) }}" class="btn-primario">Agregar Producto</a>
@@ -593,5 +593,6 @@
         {% include 'turno/_modales_caja.html.twig' %}
         {% include 'turno/_modales_catalogo.html.twig' %}
         {% include 'turno/_modal_venta.html.twig' %}
+        
 {% endif %}
 {% endblock %}

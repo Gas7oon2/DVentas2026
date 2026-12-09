@@ -1,0 +1,450 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Control de Stock — DVentas{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        body {
+            margin: 0;
+            background-color: #f3f4f6;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #111827;
+        }
+        .turno-contenedor {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .turno-cabecera {
+            background: #ffffff;
+            padding: 1.25rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .turno-subtitulo {
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+        .btn-primario,
+        .btn-secundario,
+        .btn-peligro {
+            display: inline-block;
+            text-align: center;
+            text-decoration: none;
+            padding: 0.65rem 1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+        .btn-primario:hover,
+        .btn-secundario:hover,
+        .btn-peligro:hover {
+            opacity: 0.92;
+        }
+        .btn-primario {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+        .btn-secundario {
+            background-color: #e5e7eb;
+            color: #1f2937;
+        }
+        .btn-peligro {
+            background-color: #dc2626;
+            color: #ffffff;
+        }
+        .btn-sm {
+            padding: 0.45rem 0.85rem;
+            font-size: 0.85rem;
+        }
+        .campo-form {
+            margin-bottom: 1rem;
+            text-align: left;
+        }
+        .campo-form label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.9rem;
+        }
+        .campo-form input,
+        .campo-form select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .campo-form input:focus,
+        .campo-form select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+        .alerta-error {
+            color: #b91c1c;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+            text-align: left;
+        }
+        .alerta-success {
+            color: #166534;
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+        .botones-form {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        .botones-form > * {
+            flex: 1;
+        }
+        .modal-fondo {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(17, 24, 39, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            z-index: 1000;
+        }
+        .modal-tarjeta {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-tarjeta h2 {
+            margin: 0 0 0.25rem;
+            font-size: 1.4rem;
+            text-align: center;
+            color: #111827;
+        }
+        .modal-fecha {
+            text-align: center;
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-bottom: 1.25rem;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<main class="turno-contenedor" style="max-width:1100px;">
+    <header class="turno-cabecera">
+        <section>
+            <h1 style="margin:0; font-size:1.35rem; color:#111827;">Control y Modificación de Stock</h1>
+            <p class="turno-subtitulo" style="margin:0.2rem 0 0;">
+                Turno N° {{ turno.numeroTurno }} — {{ fechaSistema|date('d/m/Y') }} (Pestaña independiente de Ventas)
+            </p>
+        </section>
+
+        <nav style="display:flex; gap:0.5rem;">
+            <a href="{{ path('app_turno_index') }}" class="btn-secundario">Ir al Turno / Ventas</a>
+        </nav>
+    </header>
+
+    {% for mensaje in app.flashes('error') %}
+        <p class="alerta-error">{{ mensaje }}</p>
+    {% endfor %}
+    {% for mensaje in app.flashes('success') %}
+        <p class="alerta-success">{{ mensaje }}</p>
+    {% endfor %}
+
+    {# BUSCADOR RÁPIDO DE PRODUCTOS O CATEGORÍAS #}
+    <p class="campo-form" style="margin-bottom:1rem;">
+        <input type="search" id="filtro-stock-busqueda" placeholder="Buscar producto por nombre, código o categoría..." autocomplete="off">
+    </p>
+
+    {% if categoriasStock is empty %}
+        <p style="text-align:center; color:#6b7280; padding:1.5rem 0;">
+            No hay categorías cargadas todavía. Creá una desde <strong>Agregar Categoría</strong> en la pantalla de Turno.
+        </p>
+    {% else %}
+        <section style="display:flex; flex-direction:column; gap:0.85rem; margin-bottom:1.25rem;">
+            {% for categoria in categoriasStock %}
+                <details open class="stock-categoria-bloque" data-categoria="{{ categoria.nombre|lower }}" style="border:1px solid #d1d5db; border-radius:8px; overflow:hidden; background:#ffffff;">
+                    <summary style="list-style:none; cursor:pointer; padding:0.75rem 1rem; background:#eff6ff; border-bottom:1px solid #dbeafe; display:flex; justify-content:space-between; align-items:center; gap:0.75rem;">
+                        <span>
+                            <strong style="font-size:1rem; color:#1e3a8a;">{{ categoria.nombre }}</strong>
+                            <small style="color:#4b5563; margin-left:0.5rem;">({{ categoria.productoServicios|length }} producto/s)</small>
+                            {% if categoria.descripcion %}
+                                <small style="display:block; color:#6b7280;">{{ categoria.descripcion }}</small>
+                            {% endif %}
+                        </span>
+
+                        <form method="post" action="{{ path('app_stock_eliminar_categoria', {'id': categoria.id}) }}" onsubmit="return confirm('Si eliminas esta categoría, se borrarán todos los productos que pertenecen a ella. ¿Estás seguro/a?');" style="margin:0;">
+                            <input type="hidden" name="_token" value="{{ csrf_token('eliminar_categoria_' ~ categoria.id) }}">
+                            <button type="submit" class="btn-peligro btn-sm" title="Eliminar categoría">Eliminar categoría</button>
+                        </form>
+                    </summary>
+
+                    {% if categoria.productoServicios is empty %}
+                        <p style="margin:0; padding:0.85rem 1rem; font-size:0.875rem; color:#6b7280;">
+                            Sin productos activos en esta categoría.
+                        </p>
+                    {% else %}
+                        <section style="display:grid; grid-template-columns: 1.8fr 85px 105px 105px 105px 255px; gap:0.4rem; padding:0.5rem 0.75rem; background:#f9fafb; border-bottom:1px solid #e5e7eb; font-size:0.8rem; font-weight:600; color:#374151;">
+                            <span>Producto</span>
+                            <span>Stock</span>
+                            <span>P. Compra</span>
+                            <span>P. Venta</span>
+                            <span>Ganancia</span>
+                            <span style="text-align:right;">Acciones</span>
+                        </section>
+
+                        {% for prod in categoria.productoServicios %}
+                            <section class="stock-producto-fila" data-texto="{{ (prod.nombre ~ ' ' ~ prod.codigo ~ ' ' ~ categoria.nombre)|lower }}" style="display:grid; grid-template-columns: 1.8fr 85px 105px 105px 105px 255px; gap:0.4rem; align-items:center; padding:0.6rem 0.75rem; border-bottom:1px solid #f3f4f6; font-size:0.88rem;">
+                                <span>
+                                    <strong>{{ prod.nombre }}</strong>
+                                    <small style="display:block; color:#6b7280;">Cód: {{ prod.codigo }}</small>
+                                </span>
+
+                                <span>
+                                    <strong style="padding:0.2rem 0.5rem; border-radius:999px; font-size:0.82rem; background:{{ (prod.cantidadActual ?? 0) > 0 ? '#dcfce7' : '#fee2e2' }}; color:{{ (prod.cantidadActual ?? 0) > 0 ? '#166534' : '#991b1b' }};">
+                                        {{ prod.cantidadActual ?? 0 }} u.
+                                    </strong>
+                                </span>
+
+                                <span>$ {{ prod.precioCompra|number_format(2, ',', '.') }}</span>
+                                <strong>$ {{ prod.precioVenta|number_format(2, ',', '.') }}</strong>
+                                <span style="color:#166534; font-weight:600;">$ {{ prod.ganancia|number_format(2, ',', '.') }}</span>
+
+                                <span style="display:flex; justify-content:flex-end; align-items:center; gap:0.35rem; flex-wrap:wrap;">
+                                    <button type="button" class="btn-primario btn-sm"
+                                        onclick="abrirSubmodalStock('agregar', '{{ path('app_stock_agregar', {'id': prod.id}) }}', '{{ prod.nombre|e('js') }}', {{ prod.cantidadActual ?? 0 }})">
+                                        + Agregar
+                                    </button>
+
+                                    <button type="button" class="btn-secundario btn-sm"
+                                        onclick="abrirSubmodalStock('quitar', '{{ path('app_stock_quitar', {'id': prod.id}) }}', '{{ prod.nombre|e('js') }}', {{ prod.cantidadActual ?? 0 }})">
+                                        - Quitar
+                                    </button>
+
+                                    <button type="button" class="btn-secundario btn-sm"
+                                        onclick="abrirSubmodalPrecios('{{ path('app_stock_actualizar_precios', {'id': prod.id}) }}', '{{ prod.nombre|e('js') }}', '{{ prod.precioCompra }}', '{{ prod.precioVenta }}')">
+                                        Precios
+                                    </button>
+
+                                    <form method="post" action="{{ path('app_stock_eliminar_producto', {'id': prod.id}) }}" onsubmit="return confirm('¿Desea eliminar el producto {{ prod.nombre|e('js') }}?');" style="margin:0; display:inline-flex;">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('eliminar_producto_' ~ prod.id) }}">
+                                        <button type="submit" class="btn-peligro btn-sm" title="Eliminar producto">X</button>
+                                    </form>
+                                </span>
+                            </section>
+                        {% endfor %}
+                    {% endif %}
+                </details>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {# HISTORIAL DE MOVIMIENTOS DE STOCK DEL TURNO ACTUAL #}
+    <details style="border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem 1rem; background:#ffffff;">
+        <summary style="cursor:pointer; font-weight:600; color:#374151; font-size:0.92rem;">
+            Ver movimientos de stock de este turno ({{ movimientosStock|length }})
+        </summary>
+        {% if movimientosStock is empty %}
+            <p style="margin:0.75rem 0 0; font-size:0.85rem; color:#6b7280;">Aún no hay movimientos de stock registrados en este turno.</p>
+        {% else %}
+            <section style="margin-top:0.75rem; display:flex; flex-direction:column; gap:0.4rem;">
+                {% for mov in movimientosStock %}
+                    {% set esEntrada = mov.tipoMovimiento == 'Entrada de unidades' %}
+                    <p style="margin:0; padding:0.45rem 0.65rem; background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; font-size:0.85rem;">
+                        <span>
+                            <strong style="padding:0.15rem 0.45rem; border-radius:4px; background:{{ esEntrada ? '#dcfce7' : '#fef3c7' }}; color:{{ esEntrada ? '#166534' : '#92400e' }};">
+                                {{ mov.tipoMovimiento }}
+                            </strong>
+                            <strong>{{ mov.productoServicio.nombre }}</strong>
+                            {% if mov.observacion %}
+                                <small style="color:#6b7280;">({{ mov.observacion }})</small>
+                            {% endif %}
+                        </span>
+                        <small style="color:#6b7280;">{{ mov.fechaHora|date('H:i') }}</small>
+                    </p>
+                {% endfor %}
+            </section>
+        {% endif %}
+    </details>
+</main>
+{# SUB-MODAL 1: AGREGAR STOCK (ENTRADA DE UNIDADES) #}
+<section id="submodal-stock-agregar" class="modal-fondo" style="display:none; z-index:1100; background-color:rgba(17, 24, 39, 0.7);">
+    <article class="modal-tarjeta" style="max-width:420px;">
+        <h2>Agregar Stock</h2>
+        <p id="submodal-agregar-info" class="modal-fecha"></p>
+
+        <form id="form-submodal-agregar" method="post" action="">
+            <p class="campo-form">
+                <label for="input-agregar-cantidad">Cantidad que ingresa (Entrada de unidades)</label>
+                <input type="number" id="input-agregar-cantidad" name="cantidad" min="1" step="1" required placeholder="Ej: 12">
+            </p>
+
+            <p class="campo-form">
+                <label for="input-agregar-obs">Observación / N° Remito (opcional)</label>
+                <input type="text" id="input-agregar-obs" name="observacion" maxlength="180" placeholder="Ej: Pedido proveedor semanal">
+            </p>
+
+            <nav class="botones-form">
+                <button type="submit" class="btn-primario">Agregar</button>
+                <button type="button" class="btn-secundario" onclick="cerrarSubmodalesStock()">Cancelar</button>
+            </nav>
+        </form>
+    </article>
+</section>
+
+{# SUB-MODAL 2: QUITAR STOCK (SALIDA MANUAL CON MOTIVO) #}
+<section id="submodal-stock-quitar" class="modal-fondo" style="display:none; z-index:1100; background-color:rgba(17, 24, 39, 0.7);">
+    <article class="modal-tarjeta" style="max-width:440px;">
+        <h2>Quitar Stock</h2>
+        <p id="submodal-quitar-info" class="modal-fecha"></p>
+
+        <form id="form-submodal-quitar" method="post" action="">
+            <p class="campo-form">
+                <label for="input-quitar-cantidad">Cantidad a descontar</label>
+                <input type="number" id="input-quitar-cantidad" name="cantidad" min="1" step="1" required placeholder="Ej: 1">
+            </p>
+
+            <p class="campo-form">
+                <label for="select-quitar-motivo">Motivo de salida</label>
+                <select id="select-quitar-motivo" name="motivo" required style="width:100%; padding:0.6rem 0.75rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.95rem;">
+                    <option value="Salida por error de carga">Salida por error de carga</option>
+                    <option value="Salida por vencimiento">Salida por vencimiento</option>
+                    <option value="Salida por ruptura">Salida por ruptura</option>
+                    <option value="Salida por consumo">Salida por consumo</option>
+                </select>
+            </p>
+
+            <p class="campo-form">
+                <label for="input-quitar-obs">Detalle / Aclaración (opcional)</label>
+                <input type="text" id="input-quitar-obs" name="observacion" maxlength="180" placeholder="Ej: Botella rota en depósito">
+            </p>
+
+            <nav class="botones-form">
+                <button type="submit" class="btn-peligro">Quitar</button>
+                <button type="button" class="btn-secundario" onclick="cerrarSubmodalesStock()">Cancelar</button>
+            </nav>
+        </form>
+    </article>
+</section>
+
+{# SUB-MODAL 3: ACTUALIZAR PRECIOS (FA01 CU:09) #}
+<section id="submodal-stock-precios" class="modal-fondo" style="display:none; z-index:1100; background-color:rgba(17, 24, 39, 0.7);">
+    <article class="modal-tarjeta" style="max-width:420px;">
+        <h2>Actualizar Precios</h2>
+        <p id="submodal-precios-info" class="modal-fecha"></p>
+
+        <form id="form-submodal-precios" method="post" action="">
+            <p class="campo-form">
+                <label for="input-nuevo-precio-compra">Precio de compra ($)</label>
+                <input type="number" id="input-nuevo-precio-compra" name="precio_compra" min="0.01" step="0.01" required>
+            </p>
+
+            <p class="campo-form">
+                <label for="input-nuevo-precio-venta">Precio de venta al público ($)</label>
+                <input type="number" id="input-nuevo-precio-venta" name="precio_venta" min="0.01" step="0.01" required>
+            </p>
+
+            <p class="campo-form">
+                <label for="input-nueva-ganancia">Nueva ganancia por unidad ($)</label>
+                <input type="text" id="input-nueva-ganancia" readonly value="$ 0,00" style="background-color:#f9fafb; color:#166534; font-weight:600;">
+            </p>
+
+            <nav class="botones-form">
+                <button type="submit" class="btn-primario">Actualizar</button>
+                <button type="button" class="btn-secundario" onclick="cerrarSubmodalesStock()">Cancelar</button>
+            </nav>
+        </form>
+    </article>
+</section>
+
+<script>
+    function cerrarSubmodalesStock() {
+        document.getElementById('submodal-stock-agregar').style.display = 'none';
+        document.getElementById('submodal-stock-quitar').style.display = 'none';
+        document.getElementById('submodal-stock-precios').style.display = 'none';
+    }
+
+    function abrirSubmodalStock(tipo, actionUrl, nombreProducto, stockActual) {
+        cerrarSubmodalesStock();
+        if (tipo === 'agregar') {
+            document.getElementById('form-submodal-agregar').action = actionUrl;
+            document.getElementById('submodal-agregar-info').textContent = nombreProducto + ' (Stock actual: ' + stockActual + ' u.)';
+            document.getElementById('input-agregar-cantidad').value = '';
+            document.getElementById('submodal-stock-agregar').style.display = 'flex';
+            document.getElementById('input-agregar-cantidad').focus();
+        } else {
+            document.getElementById('form-submodal-quitar').action = actionUrl;
+            document.getElementById('submodal-quitar-info').textContent = nombreProducto + ' (Stock actual: ' + stockActual + ' u.)';
+            document.getElementById('input-quitar-cantidad').value = '';
+            document.getElementById('submodal-stock-quitar').style.display = 'flex';
+            document.getElementById('input-quitar-cantidad').focus();
+        }
+    }
+
+    function abrirSubmodalPrecios(actionUrl, nombreProducto, compraActual, ventaActual) {
+        cerrarSubmodalesStock();
+        document.getElementById('form-submodal-precios').action = actionUrl;
+        document.getElementById('submodal-precios-info').textContent = nombreProducto;
+        const inCompra = document.getElementById('input-nuevo-precio-compra');
+        const inVenta = document.getElementById('input-nuevo-precio-venta');
+        inCompra.value = compraActual;
+        inVenta.value = ventaActual;
+        recalcularGananciaStock();
+        document.getElementById('submodal-stock-precios').style.display = 'flex';
+        inCompra.focus();
+    }
+
+    function recalcularGananciaStock() {
+        const compra = parseFloat(document.getElementById('input-nuevo-precio-compra').value) || 0;
+        const venta = parseFloat(document.getElementById('input-nuevo-precio-venta').value) || 0;
+        const ganancia = venta - compra;
+        const out = document.getElementById('input-nueva-ganancia');
+        out.value = '$ ' + ganancia.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        out.style.color = ganancia >= 0 ? '#166534' : '#b91c1c';
+    }
+
+    document.getElementById('input-nuevo-precio-compra')?.addEventListener('input', recalcularGananciaStock);
+    document.getElementById('input-nuevo-precio-venta')?.addEventListener('input', recalcularGananciaStock);
+
+    document.getElementById('filtro-stock-busqueda')?.addEventListener('input', function () {
+        const q = this.value.trim().toLowerCase();
+        document.querySelectorAll('.stock-categoria-bloque').forEach(bloque => {
+            const filas = bloque.querySelectorAll('.stock-producto-fila');
+            let visibles = 0;
+            filas.forEach(fila => {
+                const coincide = q === '' || fila.dataset.texto.includes(q);
+                fila.style.display = coincide ? 'grid' : 'none';
+                if (coincide) visibles++;
+            });
+            const coincideCat = q === '' || bloque.dataset.categoria.includes(q);
+            bloque.style.display = (visibles > 0 || coincideCat) ? 'block' : 'none';
+            if (q !== '' && (visibles > 0 || coincideCat)) bloque.open = true;
+        });
+    });
+</script>
+{% endblock %}

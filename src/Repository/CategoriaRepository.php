@@ -48,5 +48,38 @@ class CategoriaRepository extends ServiceEntityRepository
             $this->getEntityManager()->flush();
         }
     }
+
+    /**
+     * @return Categoria[]
+     */
+    public function listarActivasConProductos(): array
+    {
+        return $this->createQueryBuilder('c')
+            ->leftJoin('c.productoServicios', 'p', 'WITH', 'p.activo = :activoProd')
+            ->addSelect('p')
+            ->andWhere('c.activo = :activoCat')
+            ->setParameter('activoProd', true)
+            ->setParameter('activoCat', true)
+            ->orderBy('c.nombre', 'ASC')
+            ->addOrderBy('p.nombre', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function tieneProductosConStock(Categoria $categoria): bool
+    {
+        $cantidad = (int) $this->getEntityManager()->createQueryBuilder()
+            ->select('COUNT(p.id)')
+            ->from('App\Entity\ProductoServicio', 'p')
+            ->andWhere('p.categoria = :categoria')
+            ->andWhere('p.activo = :activo')
+            ->andWhere('p.cantidadActual > 0')
+            ->setParameter('categoria', $categoria)
+            ->setParameter('activo', true)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return $cantidad > 0;
+    }
 }
 

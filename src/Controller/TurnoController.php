@@ -29,7 +29,7 @@ class TurnoController extends AbstractController
     public function __construct(
         private readonly TurnoServicioInterfaz $turnoServicio,
         private readonly MovimientoCajaServicioInterfaz $movimientoCajaServicio,
-        private readonly VentaServicioInterfaz $ventaServicio
+        private readonly VentaServicioInterfaz $ventaServicio,
     ) {
     }
 
@@ -116,6 +116,7 @@ class TurnoController extends AbstractController
             'ingresos' => $turnoEnCurso ? $this->movimientoCajaServicio->listarIngresosDelTurno($turnoEnCurso) : [],
             'carritoVenta' => $request->getSession()->get('dventas_carrito_actual', []),
             'ventas' => $turnoEnCurso ? $this->ventaServicio->listarVentasActivasDelTurno($turnoEnCurso) : [],
+            
         ]);
     }
 }
