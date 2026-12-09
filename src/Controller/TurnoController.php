@@ -16,6 +16,7 @@ use App\Form\ProductoType;
 use App\Servicio\Interfaz\VentaServicioInterfaz;
 use App\Servicio\Interfaz\MovimientoCajaServicioInterfaz;
 use App\Servicio\Interfaz\TurnoServicioInterfaz;
+use App\Servicio\Interfaz\CierreTurnoServicioInterfaz;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,6 +31,8 @@ class TurnoController extends AbstractController
         private readonly TurnoServicioInterfaz $turnoServicio,
         private readonly MovimientoCajaServicioInterfaz $movimientoCajaServicio,
         private readonly VentaServicioInterfaz $ventaServicio,
+        private readonly CierreTurnoServicioInterfaz $cierreTurnoServicio,
+
     ) {
     }
 
@@ -116,6 +119,7 @@ class TurnoController extends AbstractController
             'ingresos' => $turnoEnCurso ? $this->movimientoCajaServicio->listarIngresosDelTurno($turnoEnCurso) : [],
             'carritoVenta' => $request->getSession()->get('dventas_carrito_actual', []),
             'ventas' => $turnoEnCurso ? $this->ventaServicio->listarVentasActivasDelTurno($turnoEnCurso) : [],
+            'resumenCierre' => ($modalAbierto === 'cierre' && $turnoEnCurso !== null) ? $this->cierreTurnoServicio->obtenerResumenCierre($turnoEnCurso) : null,
             
         ]);
     }

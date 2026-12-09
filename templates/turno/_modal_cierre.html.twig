@@ -1,0 +1,129 @@
+{# MODAL: CERRAR TURNO (CU:12) #}
+{% if modalAbierto == 'cierre' and resumenCierre is not null %}
+    <dialog open class="modal-fondo" style="border:none; width:100%; height:100%; max-width:none; max-height:none;">
+        <article class="modal-tarjeta" style="max-width:860px;">
+            <header style="display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem; flex-wrap:wrap;">
+                <section>
+                    <h2 style="text-align:left; margin:0;">Cierre de Turno</h2>
+                    <p class="modal-fecha" style="text-align:left; margin:0.2rem 0 0;">
+                        Turno N° {{ turno.numeroTurno }} — {{ fechaSistema|date('d/m/Y') }} ({{ turno.nombresResponsables }})
+                    </p>
+                </section>
+                <a href="{{ path('app_turno_index') }}" class="btn-secundario">Volver al Turno</a>
+            </header>
+
+            {% for mensaje in app.flashes('error') %}
+                <p class="alerta-error">{{ mensaje }}</p>
+            {% endfor %}
+
+            {% if not resumenCierre.tienePagoEmpleados %}
+                <p class="alerta-error">
+                    <strong>Atención (RN03):</strong> El turno no se podrá cerrar hasta que registre el <strong>Pago a empleados</strong> en Egresos de Caja.
+                </p>
+            {% endif %}
+
+            {# BLOQUE 1: LISTA DE VENTAS REGISTRADAS EN EL TURNO #}
+            <section class="subseccion" style="margin-bottom:1rem;">
+                <strong style="display:block; margin-bottom:0.6rem; color:#111827;">
+                    Ventas registradas en el turno ({{ resumenCierre.ventasActivas|length }})
+                </strong>
+
+                {% if resumenCierre.ventasActivas is empty %}
+                    <p style="margin:0; font-size:0.88rem; color:#6b7280;">No se registraron ventas en este turno.</p>
+                {% else %}
+                    <section style="max-height:210px; overflow-y:auto; border:1px solid #e5e7eb; border-radius:6px;">
+                        <section style="display:grid; grid-template-columns: 75px 80px 1fr 120px 115px; gap:0.4rem; padding:0.45rem 0.65rem; background:#f9fafb; border-bottom:1px solid #e5e7eb; font-size:0.8rem; font-weight:600; color:#374151;">
+                            <span>Venta</span>
+                            <span>Hora</span>
+                            <span>Detalle</span>
+                            <span>Pago</span>
+                            <span style="text-align:right;">Total</span>
+                        </section>
+
+                        {% for v in resumenCierre.ventasActivas %}
+                            <section style="display:grid; grid-template-columns: 75px 80px 1fr 120px 115px; gap:0.4rem; padding:0.45rem 0.65rem; border-bottom:1px solid #f3f4f6; font-size:0.85rem; align-items:center;">
+                                <strong>#{{ v.id }}</strong>
+                                <span>{{ v.fechaHora|date('H:i') }}</span>
+                                <span style="color:#4b5563;">
+                                    {% for det in v.detalleVentas %}
+                                        {{ det.cantidad ? det.cantidad ~ 'x ' : '' }}{{ det.productoServicio.nombre }}{% if not loop.last %}, {% endif %}
+                                    {% endfor %}
+                                </span>
+                                <span>{{ v.metodoPago }}</span>
+                                <strong style="text-align:right;">$ {{ v.totalVenta|number_format(2, ',', '.') }}</strong>
+                            </section>
+                        {% endfor %}
+                    </section>
+                {% endif %}
+            </section>
+
+            {# BLOQUE 2: TOTALES DESGLOSADOS DEL TURNO (RN01 y RN02) #}
+            <section class="subseccion" style="background:#f9fafb;">
+                <strong style="display:block; margin-bottom:0.75rem; color:#1e3a8a; font-size:1rem;">
+                    Totales del Turno
+                </strong>
+
+                <section style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; margin-bottom:0.85rem;">
+                    <article style="background:#ffffff; border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem;">
+                        <span style="display:block; font-size:0.8rem; color:#6b7280;">Venta SUBE</span>
+                        <strong style="font-size:1.15rem; color:#111827;">$ {{ resumenCierre.ventaSube|number_format(2, ',', '.') }}</strong>
+                    </article>
+
+                    <article style="background:#ffffff; border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem;">
+                        <span style="display:block; font-size:0.8rem; color:#6b7280;">Venta Carga Virtual</span>
+                        <strong style="font-size:1.15rem; color:#111827;">$ {{ resumenCierre.ventaCargaVirtual|number_format(2, ',', '.') }}</strong>
+                    </article>
+
+                    <article style="background:#ffffff; border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem;">
+                        <span style="display:block; font-size:0.8rem; color:#6b7280;">Venta Tarjetas</span>
+                        <strong style="font-size:1.15rem; color:#111827;">$ {{ resumenCierre.ventaTarjetas|number_format(2, ',', '.') }}</strong>
+                        {% if resumenCierre.detalleTarjetas is not empty %}
+                            <small style="display:block; color:#4b5563; margin-top:0.25rem;">
+                                {% for t in resumenCierre.detalleTarjetas %}
+                                    {{ t.cantidad }} × $ {{ t.precioUnitario|number_format(2, ',', '.') }} = $ {{ t.subtotal|number_format(2, ',', '.') }}{% if not loop.last %}<br>{% endif %}
+                                {% endfor %}
+                            </small>
+                        {% endif %}
+                    </article>
+
+                    <article style="background:#ffffff; border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem;">
+                        <span style="display:block; font-size:0.8rem; color:#6b7280;">Venta Varios (Stock)</span>
+                        <strong style="font-size:1.15rem; color:#111827;">$ {{ resumenCierre.ventaVarios|number_format(2, ',', '.') }}</strong>
+                    </article>
+                </section>
+
+                <p style="margin:0; padding:0.85rem 1rem; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="font-size:1.05rem; color:#1e3a8a;">VENTA TOTAL DEL TURNO</strong>
+                    <strong style="font-size:1.35rem; color:#1e3a8a;">$ {{ resumenCierre.ventaTotal|number_format(2, ',', '.') }}</strong>
+                </p>
+            </section>
+
+            <nav class="botones-form">
+                <button type="button" class="btn-peligro"
+                    {% if not resumenCierre.tienePagoEmpleados %}disabled{% endif %}
+                    onclick="document.getElementById('submodal-confirmar-cierre').style.display = 'flex';">
+                    Guardar y Cerrar Turno
+                </button>
+                <a href="{{ path('app_turno_index') }}" class="btn-secundario">Cancelar</a>
+            </nav>
+        </article>
+    </dialog>
+
+    {# SUB-MODAL CONFIRMACIÓN DEFINITIVA (Pasos 4, 5 y FA01) #}
+    <section id="submodal-confirmar-cierre" class="modal-fondo" style="display:none; z-index:1100; background-color:rgba(17, 24, 39, 0.75);">
+        <article class="modal-tarjeta" style="max-width:420px; text-align:center;">
+            <h2>Confirmar Cierre</h2>
+            <p style="margin:0.85rem 0 1.5rem; color:#374151; font-size:0.98rem;">
+                ¿Estás seguro que quieres cerrar el turno definitivamente?
+            </p>
+
+            <form method="post" action="{{ path('app_turno_cerrar_confirmar') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('cerrar_turno_' ~ turno.id) }}">
+                <nav class="botones-form">
+                    <button type="submit" class="btn-peligro">Sí</button>
+                    <a href="{{ path('app_turno_index') }}" class="btn-secundario">No</a>
+                </nav>
+            </form>
+        </article>
+    </section>
+{% endif %}

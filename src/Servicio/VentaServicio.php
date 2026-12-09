@@ -158,7 +158,10 @@ class VentaServicio implements VentaServicioInterfaz
                     $detalle->setImporte(number_format($precioUnitario, 2, '.', ''));
                     $detalle->setSubTotal(number_format($subTotal, 2, '.', ''));
                     $detalle->setPrecioCompraHistorico($productoServicio->getPrecioCompra());
-                    $detalle->setClasificacionReporte('PRODUCTO');
+
+                    $nombreCategoria = mb_strtoupper((string) $productoServicio->getCategoria()?->getNombre());
+                    $clasificacion = str_contains($nombreCategoria, 'TARJETA') ? 'TARJETA' : 'PRODUCTO';
+                    $detalle->setClasificacionReporte($clasificacion);
 
                     $venta->addDetalleVenta($detalle);
                     $this->em->persist($detalle);

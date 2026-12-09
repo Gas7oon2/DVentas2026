@@ -405,7 +405,7 @@
                 <a href="{{ path('app_turno_index', {'modal': 'producto'}) }}" class="btn-primario">Agregar Producto</a>
                 <a href="{{ path('app_turno_index', {'modal': 'categoria'}) }}" class="btn-primario">Agregar Categoría</a>
                 <hr class="sidebar-linea" style="border:0; width:100%;">
-                <a href="#" class="btn-peligro">Cierre de Caja</a>
+                <a href="{{ path('app_turno_index', {'modal': 'cierre'}) }}" class="btn-peligro">Cerrar Turno</a>
                 <a href="{{ path('app_logout') }}" class="btn-secundario">Salir</a>
             </aside>
 
@@ -593,6 +593,7 @@
         {% include 'turno/_modales_caja.html.twig' %}
         {% include 'turno/_modales_catalogo.html.twig' %}
         {% include 'turno/_modal_venta.html.twig' %}
+        {% include 'turno/_modal_cierre.html.twig' %}
         
 {% endif %}
 {% endblock %}

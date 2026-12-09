@@ -57,6 +57,22 @@ class TurnoRepository extends ServiceEntityRepository
             ->getSingleScalarResult() > 0;
     }
 
+    public function tienePagoAEmpleados(\App\Entity\Turno $turno): bool
+    {
+        $cantidad = (int) $this->getEntityManager()->createQueryBuilder()
+            ->select('COUNT(e.id)')
+            ->from('App\Entity\EgresoCaja', 'e')
+            ->join('e.tipoEgreso', 'te')
+            ->andWhere('e.turno = :turno')
+            ->andWhere('LOWER(te.nombre) LIKE :patron')
+            ->setParameter('turno', $turno)
+            ->setParameter('patron', '%empleado%')
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return $cantidad > 0;
+    }
+
     public function guardar(Turno $turno, bool $flush = true): void
     {
         $this->getEntityManager()->persist($turno);
