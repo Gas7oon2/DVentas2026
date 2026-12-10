@@ -51,4 +51,38 @@ class MovimientoStockRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /**
+     * @return \App\Entity\MovimientoStock[]
+     */
+    public function buscarSalidasPorRangoYMotivo(
+        \DateTimeInterface $desde,
+        \DateTimeInterface $hasta,
+        string $tipoMovimiento,
+        ?int $categoriaId = null,
+        ?string $nombreProducto = null
+    ): array {
+        $qb = $this->createQueryBuilder('m')
+            ->join('m.productoServicio', 'p')
+            ->leftJoin('p.categoria', 'c')
+            ->andWhere('m.fechaHora >= :desde')
+            ->andWhere('m.fechaHora <= :hasta')
+            ->andWhere('m.tipoMovimiento = :tipoMov')
+            ->setParameter('desde', $desde)
+            ->setParameter('hasta', $hasta)
+            ->setParameter('tipoMov', $tipoMovimiento)
+            ->orderBy('m.fechaHora', 'DESC');
+
+        if ($categoriaId !== null && $categoriaId > 0) {
+            $qb->andWhere('c.id = :catId')
+               ->setParameter('catId', $categoriaId);
+        }
+
+        if ($nombreProducto !== null && trim($nombreProducto) !== '') {
+            $qb->andWhere('LOWER(p.nombre) LIKE :nombre')
+               ->setParameter('nombre', '%' . mb_strtolower(trim($nombreProducto)) . '%');
+        }
+
+        return $qb->getQuery()->getResult();
+    }
 }

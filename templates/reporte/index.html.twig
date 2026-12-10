@@ -1,0 +1,315 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Reporte de Ventas y Stock — DVentas{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        body {
+            margin: 0;
+            background-color: #707274 !important;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #111827;
+        }
+        .turno-contenedor {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .turno-cabecera {
+            background: #ffffff;
+            padding: 1.25rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .turno-subtitulo {
+            font-size: 0.9rem;
+            color: #4b5563;
+        }
+        .tarjeta-seccion {
+            background: #ffffff;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.25rem;
+        }
+        .btn-primario,
+        .btn-secundario {
+            display: inline-block;
+            text-align: center;
+            text-decoration: none;
+            padding: 0.65rem 1.1rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+        .btn-primario:hover,
+        .btn-secundario:hover {
+            opacity: 0.92;
+        }
+        .btn-primario {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+        .btn-secundario {
+            background-color: #e5e7eb;
+            color: #1f2937;
+        }
+        .campo-form {
+            margin-bottom: 0.75rem;
+            text-align: left;
+        }
+        .campo-form label {
+            display: block;
+            margin-bottom: 0.35rem;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.88rem;
+        }
+        .campo-form input,
+        .campo-form select {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.6rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            background-color: #ffffff;
+        }
+        .campo-form input:disabled,
+        .campo-form select:disabled {
+            background-color: #f3f4f6;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+        .alerta-error {
+            color: #b91c1c;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .grid-filtros {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 0.85rem 1rem;
+        }
+        .tabla-reporte {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        .tabla-reporte th {
+            text-align: left;
+            padding: 0.65rem 0.75rem;
+            background-color: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+            color: #374151;
+            font-weight: 600;
+        }
+        .tabla-reporte td {
+            padding: 0.65rem 0.75rem;
+            border-bottom: 1px solid #f3f4f6;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<main class="turno-contenedor">
+    <header class="turno-cabecera">
+        <section>
+            <h1 style="margin:0; font-size:1.45rem;">Reporte de Ventas y Movimientos de Stock</h1>
+            <p class="turno-subtitulo" style="margin:0.25rem 0 0;">
+                Consulta exclusiva para Dueño — Rango máximo: 30 días hacia atrás
+            </p>
+        </section>
+        <a href="{{ path('app_turno_index') }}" class="btn-secundario" onclick="if (window.opener) { window.close(); return false; }">Volver al Turno</a>
+    </header>
+
+    {% if error %}
+        <p class="alerta-error"><strong>Atención:</strong> {{ error }}</p>
+    {% endif %}
+
+    <section class="tarjeta-seccion">
+        <form method="get" action="{{ path('app_reporte_index') }}">
+            <input type="hidden" name="buscar" value="1">
+
+            <div class="grid-filtros">
+                <div class="campo-form">
+                    <label for="desde">Fecha Desde *</label>
+                    <input type="date" id="desde" name="desde" value="{{ desde }}" required>
+                </div>
+
+                <div class="campo-form">
+                    <label for="hasta">Fecha Hasta *</label>
+                    <input type="date" id="hasta" name="hasta" value="{{ hasta }}" required>
+                </div>
+
+                <div class="campo-form">
+                    <label for="tipo_reporte">Seleccione tipo de reporte de venta *</label>
+                    <select id="tipo_reporte" name="tipo_reporte" required onchange="actualizarFiltrosDinamicos()">
+                        <option value="">-- Seleccionar --</option>
+                        <option value="SUBE" {{ tipoReporte == 'SUBE' ? 'selected' : '' }}>Sube</option>
+                        <option value="CARGA_VIRTUAL" {{ tipoReporte == 'CARGA_VIRTUAL' ? 'selected' : '' }}>Carga Virtual</option>
+                        <option value="PRODUCTO" {{ tipoReporte == 'PRODUCTO' ? 'selected' : '' }}>Producto específico</option>
+                        <option value="CATEGORIA" {{ tipoReporte == 'CATEGORIA' ? 'selected' : '' }}>Categoría</option>
+                        <option value="VARIOS" {{ tipoReporte == 'VARIOS' ? 'selected' : '' }}>Varios - Todas las categorías</option>
+                        <option value="TOTAL_VENTA_VARIOS" {{ tipoReporte == 'TOTAL_VENTA_VARIOS' ? 'selected' : '' }}>Total Venta Varios</option>
+                    </select>
+                </div>
+            </div>
+
+            {# FILTROS DINÁMICOS ADICIONALES (FA02 y RN07) #}
+            <div class="grid-filtros" style="margin-top:0.5rem;">
+                <div class="campo-form">
+                    <label for="producto">Buscador de producto por nombre</label>
+                    <input type="text" id="producto" name="producto" value="{{ nombreProducto }}" placeholder="Ej: Alfajor, Coca, Tarjeta...">
+                </div>
+
+                <div class="campo-form">
+                    <label for="categoria_id">Categoría</label>
+                    <select id="categoria_id" name="categoria_id">
+                        <option value="">-- Seleccione categoría --</option>
+                        {% for cat in categorias %}
+                            <option value="{{ cat.id }}" {{ categoriaId == cat.id ? 'selected' : '' }}>{{ cat.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="campo-form">
+                    <label for="tipo_movimiento">Tipo de Movimiento / Métrica</label>
+                    <select id="tipo_movimiento" name="tipo_movimiento">
+                        <option value="VENTA_PESOS" {{ tipoMovimiento == 'VENTA_PESOS' ? 'selected' : '' }}>Venta al público en pesos</option>
+                        <option value="GANANCIAS_NETAS" {{ tipoMovimiento == 'GANANCIAS_NETAS' ? 'selected' : '' }}>Ganancias netas</option>
+                        <option value="VENCIMIENTO" {{ tipoMovimiento == 'VENCIMIENTO' ? 'selected' : '' }}>Salida por Vencimiento</option>
+                        <option value="RUPTURA" {{ tipoMovimiento == 'RUPTURA' ? 'selected' : '' }}>Salida por Ruptura</option>
+                        <option value="CONSUMICION" {{ tipoMovimiento == 'CONSUMICION' ? 'selected' : '' }}>Salida por Consumición</option>
+                        <option value="ERROR_CARGA" {{ tipoMovimiento == 'ERROR_CARGA' ? 'selected' : '' }}>Salida por Error de Carga</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:0.75rem; margin-top:1rem;">
+                <button type="submit" class="btn-primario">Buscar</button>
+                <a href="{{ path('app_reporte_index') }}" class="btn-secundario">Limpiar</a>
+            </div>
+        </form>
+    </section>
+        {# RESULTADOS DEL REPORTE #}
+    {% if resultado is not null %}
+        <section class="tarjeta-seccion">
+            <header style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem; padding-bottom:0.85rem; border-bottom:1px solid #e5e7eb;">
+                <div>
+                    <h2 style="margin:0; font-size:1.2rem; color:#1e3a8a;">{{ resultado.etiqueta }}</h2>
+                    <span style="font-size:0.85rem; color:#6b7280;">
+                        Período: {{ desde|date('d/m/Y') }} al {{ hasta|date('d/m/Y') }} ({{ resultado.cantidadOperaciones }} registro/s)
+                    </span>
+                </div>
+
+                <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:0.7rem 1.1rem; text-align:right;">
+                    {% if resultado.modo == 'MOVIMIENTO_STOCK' %}
+                        <span style="display:block; font-size:0.8rem; color:#1e3a8a;">Total Unidades Retiradas</span>
+                        <strong style="font-size:1.35rem; color:#1e3a8a;">{{ resultado.totalUnidades }} un.</strong>
+                    {% else %}
+                        <span style="display:block; font-size:0.8rem; color:#1e3a8a;">Total Calculado</span>
+                        <strong style="font-size:1.35rem; color:#1e3a8a;">$ {{ resultado.totalMonetario|number_format(2, ',', '.') }}</strong>
+                    {% endif %}
+                </div>
+            </header>
+
+            {% if resultado.modo != 'TOTAL_SIMPLE' %}
+                {% if resultado.filas is empty %}
+                    <p style="margin:0; color:#6b7280; font-size:0.95rem;">
+                        No se encontraron operaciones para los filtros seleccionados en ese rango.
+                    </p>
+                {% elseif resultado.modo in ['VENTA_PESOS', 'GANANCIAS_NETAS'] %}
+                    <div style="overflow-x:auto;">
+                        <table class="tabla-reporte">
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Producto</th>
+                                    <th>Categoría</th>
+                                    <th style="text-align:right;">Unidades Vendidas</th>
+                                    <th style="text-align:right;">Venta al Público</th>
+                                    <th style="text-align:right;">Ganancia Neta (RN09)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for fila in resultado.filas %}
+                                    <tr>
+                                        <td><strong>{{ fila.codigo }}</strong></td>
+                                        <td>{{ fila.nombre }}</td>
+                                        <td>{{ fila.categoria }}</td>
+                                        <td style="text-align:right;">{{ fila.cantidadTotal }}</td>
+                                        <td style="text-align:right;">$ {{ fila.ventaTotal|number_format(2, ',', '.') }}</td>
+                                        <td style="text-align:right; color:#15803d;">
+                                            <strong>$ {{ fila.gananciaTotal|number_format(2, ',', '.') }}</strong>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div style="overflow-x:auto;">
+                        <table class="tabla-reporte">
+                            <thead>
+                                <tr>
+                                    <th>Fecha y Hora</th>
+                                    <th>Código</th>
+                                    <th>Producto</th>
+                                    <th>Categoría</th>
+                                    <th style="text-align:right;">Unidades</th>
+                                    <th>Detalle</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for fila in resultado.filas %}
+                                    <tr>
+                                        <td>{{ fila.fechaHora|date('d/m/Y H:i') }}</td>
+                                        <td><strong>{{ fila.codigo }}</strong></td>
+                                        <td>{{ fila.nombre }}</td>
+                                        <td>{{ fila.categoria }}</td>
+                                        <td style="text-align:right;"><strong>{{ fila.unidades }}</strong></td>
+                                        <td>{{ fila.observacion }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </section>
+    {% endif %}
+</main>
+
+<script>
+    function actualizarFiltrosDinamicos() {
+        const tipo = document.getElementById('tipo_reporte').value;
+        const inputProd = document.getElementById('producto');
+        const selectCat = document.getElementById('categoria_id');
+        const selectMov = document.getElementById('tipo_movimiento');
+
+        // FA02: Sube, Carga Virtual o Total Venta Varios deshabilitan los filtros adicionales
+        const esSimple = (tipo === 'SUBE' || tipo === 'CARGA_VIRTUAL' || tipo === 'TOTAL_VENTA_VARIOS' || tipo === '');
+
+        inputProd.disabled = (tipo !== 'PRODUCTO');
+        selectCat.disabled = (tipo !== 'CATEGORIA');
+        selectMov.disabled = esSimple;
+    }
+
+    document.addEventListener('DOMContentLoaded', actualizarFiltrosDinamicos);
+</script>
+{% endblock %}
