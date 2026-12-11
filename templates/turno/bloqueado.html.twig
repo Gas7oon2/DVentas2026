@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Turno en curso — DVentas{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        body {
+            margin: 0;
+            background-color: #d1d5db !important;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #111827;
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<main style="max-width: 480px; margin: 5rem auto; padding: 2rem; background: #ffffff; border-radius: 10px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08); text-align: center;">
+    <h1 style="margin: 0 0 0.75rem; font-size: 1.4rem; color: #b91c1c;">{{ mensaje }}</h1>
+    <p style="margin: 0 0 1.5rem; color: #4b5563; font-size: 0.95rem; line-height: 1.5;">
+        Ya hay un turno abierto por otro usuario. Esperá a que se cierre para iniciar uno nuevo.
+    </p>
+    <a href="{{ path('app_logout') }}" style="display: inline-block; padding: 0.65rem 1.4rem; background-color: #2563eb; color: #ffffff; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 0.95rem;">
+        Salir
+    </a>
+</main>
+{% endblock %}

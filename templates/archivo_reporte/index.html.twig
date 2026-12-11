@@ -1,0 +1,403 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Generar Archivo de Reportes — DVentas{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        body {
+            margin: 0;
+            background-color:  #b3b8c4 !important;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #111827;
+        }
+        .turno-contenedor {
+            max-width: 1150px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        .turno-cabecera {
+            background: #ffffff;
+            padding: 1.25rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .tarjeta-seccion {
+            background: #ffffff;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            margin-bottom: 1.25rem;
+        }
+        .navegacion-dia {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .btn-flecha {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            font-size: 1.35rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .btn-flecha.deshabilitado {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        .grid-cuatro-turnos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+            gap: 1rem;
+        }
+        .tarjeta-turno-dia {
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
+            padding: 1rem;
+            background: #f9fafb;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .tarjeta-turno-dia.inactivo {
+            opacity: 0.55;
+            background: #f3f4f6;
+        }
+        .fila-monto {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            padding: 0.3rem 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .btn-primario,
+        .btn-secundario,
+        .btn-exito {
+            display: inline-block;
+            text-align: center;
+            text-decoration: none;
+            padding: 0.65rem 1.15rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-primario { background-color: #2563eb; color: #ffffff; }
+        .btn-secundario { background-color: #e5e7eb; color: #1f2937; }
+        .btn-exito { background-color: #16a34a; color: #ffffff; }
+        .alerta-error {
+            color: #b91c1c;
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 6px;
+            padding: 0.65rem 0.85rem;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+        .modal-fondo {
+            position: fixed;
+            inset: 0;
+            background-color: rgba(17, 24, 39, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 1000;
+        }
+        .modal-tarjeta {
+            background: #ffffff;
+            padding: 1.75rem;
+            border-radius: 10px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 780px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+    </style>
+{% endblock %}
+{% block body %}
+<main class="turno-contenedor">
+    <header class="turno-cabecera">
+        <div>
+            <h1 style="margin:0; font-size:1.45rem;">Generar Archivo de Reportes</h1>
+            <p style="margin:0.25rem 0 0; font-size:0.9rem; color:#4b5563;">
+                Seleccione los turnos cerrados del último mes y genere el PDF consolidado con sus facturas
+            </p>
+        </div>
+        <div style="display:flex; gap:0.65rem; align-items:center;">
+            <span id="contador-seleccion" style="background:#eff6ff; color:#1e3a8a; border:1px solid #bfdbfe; padding:0.45rem 0.75rem; border-radius:6px; font-size:0.85rem; font-weight:600;">
+                0 turno(s) seleccionado(s)
+            </span>
+            <a href="{{ path('app_turno_index') }}" class="btn-secundario" onclick="if (window.opener) { window.close(); return false; }">Volver</a>
+        </div>
+    </header>
+
+    {% for mensaje in app.flashes('error') %}
+        <p class="alerta-error">{{ mensaje }}</p>
+    {% endfor %}
+
+    <section class="tarjeta-seccion">
+        {# NAVEGACIÓN POR DÍA DEL ÚLTIMO MES #}
+        <div class="navegacion-dia">
+            <a href="{{ fechaAnterior ? path('app_archivo_reporte_index', {'fecha': fechaAnterior}) : '#' }}"
+               class="btn-flecha {{ fechaAnterior is null ? 'deshabilitado' : '' }}" title="Día anterior">&lt;</a>
+
+            <div style="text-align:center;">
+                <strong style="display:block; font-size:1.75rem; color:#111827; letter-spacing:0.5px;">
+                    {{ fechaActual|date('d/m/Y') }}
+                </strong>
+                <form method="get" action="{{ path('app_archivo_reporte_index') }}" style="margin-top:0.35rem;">
+                    <input type="date" name="fecha" value="{{ fechaActual|date('Y-m-d') }}"
+                           min="{{ minFecha }}" max="{{ maxFecha }}"
+                           onchange="this.form.submit()"
+                           style="padding:0.3rem 0.6rem; border:1px solid #d1d5db; border-radius:6px; font-size:0.85rem;">
+                </form>
+            </div>
+
+            <a href="{{ fechaSiguiente ? path('app_archivo_reporte_index', {'fecha': fechaSiguiente}) : '#' }}"
+               class="btn-flecha {{ fechaSiguiente is null ? 'deshabilitado' : '' }}" title="Día siguiente">&gt;</a>
+        </div>
+
+        {# 4 COLUMNAS DE TURNOS DEL DÍA (RN01) #}
+        <div class="grid-cuatro-turnos">
+            {% for item in turnosDia %}
+                <article class="tarjeta-turno-dia {{ not item.existe ? 'inactivo' : '' }}">
+                    <div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                            <strong style="font-size:1.05rem; color:#1e3a8a;">Turno {{ item.numeroTurno }}</strong>
+                            {% if item.existe %}
+                                <input type="checkbox" class="chk-turno-reporte" value="{{ item.turno.id }}"
+                                       onchange="toggleSeleccionTurno({{ item.turno.id }}, this.checked)"
+                                       style="width:20px; height:20px; cursor:pointer;">
+                            {% else %}
+                                <input type="checkbox" disabled style="width:20px; height:20px;">
+                            {% endif %}
+                        </div>
+
+                        <p style="margin:0 0 0.75rem; font-size:0.8rem; color:#6b7280;">
+                            Horario: {{ item.franja }}
+                            {% if item.existe %}
+                                <br>Resp.: {{ item.turno.nombresResponsables }}
+                            {% endif %}
+                        </p>
+
+                        <div class="fila-monto">
+                            <strong>Total:</strong>
+                            <strong>$ {{ item.totales.total|number_format(2, ',', '.') }}</strong>
+                        </div>
+                        <div class="fila-monto">
+                            <span>Sube:</span>
+                            <span>$ {{ item.totales.sube|number_format(2, ',', '.') }}</span>
+                        </div>
+                        <div class="fila-monto">
+                            <span>Carga Virtual:</span>
+                            <span>$ {{ item.totales.cargaVirtual|number_format(2, ',', '.') }}</span>
+                        </div>
+                        <div class="fila-monto">
+                            <span>Tarjetas:</span>
+                            <span>$ {{ item.totales.tarjetas|number_format(2, ',', '.') }}</span>
+                        </div>
+                        <div class="fila-monto" style="border-bottom:none;">
+                            <span>Varios:</span>
+                            <span>$ {{ item.totales.varios|number_format(2, ',', '.') }}</span>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:1rem;">
+                        {% if item.existe %}
+                            <a href="{{ path('app_archivo_reporte_index', {'fecha': fechaActual|date('Y-m-d'), 'vista_turno': item.turno.id}) }}"
+                               class="btn-primario" style="width:100%; box-sizing:border-box;">
+                                Vista
+                            </a>
+                        {% else %}
+                            <button type="button" disabled class="btn-secundario" style="width:100%; opacity:0.6; cursor:not-allowed;">
+                                Sin cierre
+                            </button>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+        {# BOTÓN GENERAR ARCHIVO PDF (RN03) #}
+        <form id="form-generar-archivo" method="post" action="{{ path('app_archivo_reporte_generar') }}"
+              onsubmit="return prepararEnvioPdf();"
+              style="margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid #e5e7eb; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+            <input type="hidden" name="_token" value="{{ csrf_token('generar_archivo_reporte') }}">
+            <div id="inputs-ocultos-turnos"></div>
+
+            <button type="button" class="btn-secundario" onclick="limpiarSeleccionTurnos()">
+                Limpiar selección
+            </button>
+
+            <button type="submit" class="btn-exito">
+                Generar Archivo
+            </button>
+        </form>
+    </section>
+
+    {# MODAL VISTA DETALLADA DE UN TURNO (FA01 / RN02) #}
+    {% if detalleVista is not null %}
+        <div class="modal-fondo">
+            <article class="modal-tarjeta">
+                <header style="display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-bottom:1rem; border-bottom:1px solid #e5e7eb; padding-bottom:0.75rem;">
+                    <div>
+                        <h2 style="margin:0; font-size:1.25rem; color:#1e3a8a;">
+                            Detalle Turno {{ detalleVista.turno.numeroTurno }} — {{ detalleVista.turno.fecha|date('d/m/Y') }}
+                        </h2>
+                        <span style="font-size:0.85rem; color:#4b5563;">
+                            Franja: {{ detalleVista.franja }} | Apertura: {{ detalleVista.turno.horaApertura|date('H:i') }} | Cierre: {{ detalleVista.turno.horaCierre ? detalleVista.turno.horaCierre|date('H:i') : '-' }}
+                        </span>
+                    </div>
+                    <a href="{{ path('app_archivo_reporte_index', {'fecha': fechaActual|date('Y-m-d')}) }}" class="btn-secundario">Salir</a>
+                </header>
+
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:0.65rem; margin-bottom:1rem;">
+                    <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:0.65rem;">
+                        <span style="display:block; font-size:0.78rem; color:#6b7280;">Venta SUBE</span>
+                        <strong>$ {{ detalleVista.totales.sube|number_format(2, ',', '.') }}</strong>
+                    </div>
+                    <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:0.65rem;">
+                        <span style="display:block; font-size:0.78rem; color:#6b7280;">Carga Virtual</span>
+                        <strong>$ {{ detalleVista.totales.cargaVirtual|number_format(2, ',', '.') }}</strong>
+                    </div>
+                    <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:0.65rem;">
+                        <span style="display:block; font-size:0.78rem; color:#6b7280;">Venta Tarjetas</span>
+                        <strong>$ {{ detalleVista.totales.tarjetas|number_format(2, ',', '.') }}</strong>
+                        {% for t in detalleVista.detalleTarjetas %}
+                            <small style="display:block; color:#4b5563;">{{ t.cantidad }} × $ {{ t.precioUnitario|number_format(2, ',', '.') }}</small>
+                        {% endfor %}
+                    </div>
+                    <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:8px; padding:0.65rem;">
+                        <span style="display:block; font-size:0.78rem; color:#6b7280;">Venta Varios</span>
+                        <strong>$ {{ detalleVista.totales.varios|number_format(2, ',', '.') }}</strong>
+                    </div>
+                    <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:0.65rem;">
+                        <span style="display:block; font-size:0.78rem; color:#1e3a8a;">TOTAL TURNO</span>
+                        <strong style="color:#1e3a8a;">$ {{ detalleVista.totales.total|number_format(2, ',', '.') }}</strong>
+                    </div>
+                </div>
+
+                <h3 style="font-size:1rem; margin:0.75rem 0 0.5rem; color:#111827;">
+                    Facturas Adjuntas al Turno ({{ detalleVista.facturas|length }})
+                </h3>
+
+                {% if detalleVista.facturas is empty %}
+                    <p style="margin:0; color:#6b7280; font-size:0.9rem;">No se adjuntaron facturas en este turno.</p>
+                {% else %}
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem;">
+                        {% for f in detalleVista.facturas %}
+                            <div style="border:1px solid #e5e7eb; border-radius:8px; padding:0.75rem; background:#f9fafb;">
+                                <strong style="display:block; font-size:0.9rem;">{{ f.proveedor }}</strong>
+                                <span style="display:block; font-size:0.85rem; color:#4b5563; margin-bottom:0.5rem;">
+                                    $ {{ f.importe|number_format(2, ',', '.') }} — {{ f.fechaHora|date('H:i') }}
+                                </span>
+                                {% if f.esImagen %}
+                                    <a href="{{ f.urlPublica }}" target="_blank">
+                                        <img src="{{ f.urlPublica }}" alt="Factura {{ f.proveedor }}" style="width:100%; max-height:180px; object-fit:contain; border-radius:4px; border:1px solid #d1d5db;">
+                                    </a>
+                                {% else %}
+                                    <a href="{{ f.urlPublica }}" target="_blank" class="btn-secundario" style="width:100%; box-sizing:border-box;">
+                                        Ver PDF ({{ f.nombreArchivo }})
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </article>
+        </div>
+    {% endif %}
+</main>
+
+<script>
+    const STORAGE_KEY_TURNOS = 'dventas_turnos_reporte_pdf';
+
+    function obtenerSeleccionados() {
+        try {
+            return JSON.parse(sessionStorage.getItem(STORAGE_KEY_TURNOS) || '[]');
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function guardarSeleccionados(ids) {
+        sessionStorage.setItem(STORAGE_KEY_TURNOS, JSON.stringify(ids));
+        actualizarContador();
+    }
+
+    function toggleSeleccionTurno(id, marcado) {
+        let ids = obtenerSeleccionados();
+        if (marcado && !ids.includes(id)) {
+            ids.push(id);
+        } else if (!marcado) {
+            ids = ids.filter(item => item !== id);
+        }
+        guardarSeleccionados(ids);
+    }
+
+    function limpiarSeleccionTurnos() {
+        sessionStorage.removeItem(STORAGE_KEY_TURNOS);
+        document.querySelectorAll('.chk-turno-reporte').forEach(chk => chk.checked = false);
+        actualizarContador();
+    }
+
+    function actualizarContador() {
+        const ids = obtenerSeleccionados();
+        const el = document.getElementById('contador-seleccion');
+        if (el) {
+            el.textContent = ids.length + ' turno(s) seleccionado(s)';
+        }
+    }
+
+    function prepararEnvioPdf() {
+        const ids = obtenerSeleccionados();
+        if (ids.length === 0) {
+            alert('Seleccione al menos un turno cerrado para generar el archivo.');
+            return false;
+        }
+
+        const contenedor = document.getElementById('inputs-ocultos-turnos');
+        contenedor.innerHTML = '';
+        ids.forEach(id => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'turnos_seleccionados[]';
+            input.value = id;
+            contenedor.appendChild(input);
+        });
+
+        //sessionStorage.removeItem(STORAGE_KEY_TURNOS);
+        setTimeout(actualizarContador, 400);
+        return true;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const ids = obtenerSeleccionados();
+        document.querySelectorAll('.chk-turno-reporte').forEach(chk => {
+            if (ids.includes(parseInt(chk.value, 10))) {
+                chk.checked = true;
+            }
+        });
+        actualizarContador();
+    });
+</script>
+{% endblock %}

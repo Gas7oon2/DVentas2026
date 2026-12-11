@@ -43,6 +43,18 @@ class TurnoController extends AbstractController
         $usuario = $this->getUser();
         $turnoEnCurso = $this->turnoServicio->obtenerTurnoEnCurso();
 
+        $esDueno = $this->isGranted('ROLE_DUEÑO') || $this->isGranted('ROLE_DUENO');
+        $bloqueadoPorOtroTurno = $turnoEnCurso !== null
+            && !$esDueno
+            && $usuario !== null
+            && $turnoEnCurso->getUsuario()?->getId() !== $usuario->getId();
+
+        if ($bloqueadoPorOtroTurno) {
+            return $this->render('turno/bloqueado.html.twig', [
+                'mensaje' => 'Hay un turno en curso',
+            ]);
+        }
+
         $mostrarFormularioSaldos = $request->query->getBoolean('abrir', false);
         $modoEdicion = $request->query->getBoolean('editar', false);
         $modalAbierto = $request->query->getString('modal', '');

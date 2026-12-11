@@ -7,7 +7,7 @@
     <style>
         body {
             margin: 0;
-            background-color: #f3f4f6;
+            background-color: #b0b6c1 !important;
             font-family: system-ui, -apple-system, sans-serif;
             color: #111827;
         }
@@ -400,7 +400,9 @@
         <section class="panel-layout">
             <aside class="sidebar-tarjeta">
                 <a href="{{ path('app_stock_index') }}" target="_blank" rel="noopener noreferrer" class="btn-primario">Stock</a>
-                <a href="#" class="btn-primario">Generar archivo de Reportes</a>
+                {% if is_granted('ROLE_DUEÑO') or is_granted('ROLE_DUENO') %}
+                 <a href="{{ path('app_archivo_reporte_index') }}" target="_blank" class="btn-secundario">Generar Archivo de Reportes</a>
+                {% endif %}
                 {% if is_granted('ROLE_DUEÑO') %}
                  <a href="{{ path('app_reporte_index') }}" target="_blank" class="btn-secundario">Examinar Reportes</a>
                 {% endif %}

@@ -80,4 +80,49 @@ class TurnoRepository extends ServiceEntityRepository
             $this->getEntityManager()->flush();
         }
     }
+
+        /**
+     * Lista los turnos cerrados de una fecha puntual, indexados por numeroTurno (1..4).
+     * @return array<int, \App\Entity\Turno>
+     */
+    public function listarCerradosPorFecha(\DateTimeInterface $fecha): array
+    {
+        $turnos = $this->createQueryBuilder('t')
+            ->andWhere('t.fecha = :fecha')
+            ->andWhere('t.estado = :estado')
+            ->setParameter('fecha', $fecha->format('Y-m-d'))
+            ->setParameter('estado', 'CERRADO')
+            ->orderBy('t.numeroTurno', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        $indexados = [];
+        foreach ($turnos as $turno) {
+            $indexados[(int) $turno->getNumeroTurno()] = $turno;
+        }
+
+        return $indexados;
+    }
+
+    /**
+     * Busca turnos cerrados por una lista de IDs ordenados cronológicamente (RN03).
+     * @param int[] $ids
+     * @return \App\Entity\Turno[]
+     */
+    public function buscarCerradosPorIds(array $ids): array
+    {
+        if (empty($ids)) {
+            return [];
+        }
+
+        return $this->createQueryBuilder('t')
+            ->andWhere('t.id IN (:ids)')
+            ->andWhere('t.estado = :estado')
+            ->setParameter('ids', $ids)
+            ->setParameter('estado', 'CERRADO')
+            ->orderBy('t.fecha', 'ASC')
+            ->addOrderBy('t.numeroTurno', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
 }

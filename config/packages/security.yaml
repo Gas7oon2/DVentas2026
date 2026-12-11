@@ -37,6 +37,7 @@ security:
         - { path: ^/stock, roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/turno/cierre, roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/reportes, roles: ROLE_DUEÑO }
+        - { path: ^/archivo-reportes, roles: ROLE_DUEÑO }
         # Cuando tengas rutas internas protegidas, agrega tus reglas aquí abajo, por ejemplo:
         # - { path: ^/turnos, roles: [ROLE_EMPLEADO, ROLE_DUEÑO] }
 

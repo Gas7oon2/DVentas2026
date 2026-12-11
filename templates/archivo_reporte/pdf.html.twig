@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            font-family: 'DejaVu Sans', sans-serif;
+            font-size: 11px;
+            color: #111827;
+            margin: 15px;
+        }
+        h1 { font-size: 18px; color: #1e3a8a; margin: 0 0 4px; }
+        h2 { font-size: 13px; color: #1e3a8a; margin: 16px 0 6px; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
+        .sub { color: #4b5563; font-size: 10px; margin-bottom: 14px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        th { background-color: #eff6ff; color: #1e3a8a; text-align: left; padding: 6px; border: 1px solid #bfdbfe; font-size: 10px; }
+        td { padding: 6px; border: 1px solid #e5e7eb; font-size: 10px; }
+        .num { text-align: right; }
+        .bloque-turno { border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; margin-bottom: 14px; page-break-inside: avoid; }
+        .cabecera-turno { background: #f8fafc; padding: 6px 8px; margin-bottom: 8px; border-left: 4px solid #2563eb; font-weight: bold; }
+        .factura-box { margin-top: 8px; text-align: center; page-break-inside: avoid; }
+        .factura-box img { max-width: 440px; max-height: 360px; border: 1px solid #d1d5db; padding: 4px; }
+    </style>
+</head>
+<body>
+    <h1>DVentas — Reporte Consolidado de Turnos y Facturas</h1>
+    <div class="sub">
+        Período incluido: <strong>{{ periodoDesde|date('d/m/Y') }}</strong> al <strong>{{ periodoHasta|date('d/m/Y') }}</strong>
+
+        | Turnos seleccionados: <strong>{{ turnosProcesados|length }}</strong>
+        | Generado el: {{ fechaGeneracion|date('d/m/Y H:i') }}
+    </div>
+
+    <h2>Resumen General del Período</h2>
+    <table>
+        <thead>
+            <tr>
+                <th class="num">Venta SUBE</th>
+                <th class="num">Carga Virtual</th>
+                <th class="num">Venta Tarjetas</th>
+                <th class="num">Venta Varios</th>
+                <th class="num">TOTAL GENERAL</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td class="num">$ {{ resumenGeneral.sube|number_format(2, ',', '.') }}</td>
+                <td class="num">$ {{ resumenGeneral.cargaVirtual|number_format(2, ',', '.') }}</td>
+                <td class="num">$ {{ resumenGeneral.tarjetas|number_format(2, ',', '.') }}</td>
+                <td class="num">$ {{ resumenGeneral.varios|number_format(2, ',', '.') }}</td>
+                <td class="num"><strong>$ {{ resumenGeneral.total|number_format(2, ',', '.') }}</strong></td>
+            </tr>
+        </tbody>
+    </table>
+
+    <h2>Detalle por Turno Seleccionado</h2>
+    {% for item in turnosProcesados %}
+        <div class="bloque-turno">
+            <div class="cabecera-turno">
+                Día: {{ item.turno.fecha|date('d/m/Y') }} — Turno {{ item.turno.numeroTurno }} ({{ item.franja }})
+
+                | Inicio: {{ item.turno.horaApertura|date('H:i') }} — Fin: {{ item.turno.horaCierre ? item.turno.horaCierre|date('H:i') : '-' }}
+                | Responsables: {{ item.turno.nombresResponsables }}
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th class="num">Venta SUBE</th>
+                        <th class="num">Carga Virtual</th>
+                        <th class="num">Venta Tarjetas</th>
+                        <th class="num">Venta Varios</th>
+                        <th class="num">Total Turno</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="num">$ {{ item.totales.sube|number_format(2, ',', '.') }}</td>
+                        <td class="num">$ {{ item.totales.cargaVirtual|number_format(2, ',', '.') }}</td>
+                        <td class="num">
+                            $ {{ item.totales.tarjetas|number_format(2, ',', '.') }}
+                            {% for t in item.detalleTarjetas %}
+                                <br><small>({{ t.cantidad }} × $ {{ t.precioUnitario|number_format(2, ',', '.') }})</small>
+                            {% endfor %}
+                        </td>
+                        <td class="num">$ {{ item.totales.varios|number_format(2, ',', '.') }}</td>
+                        <td class="num"><strong>$ {{ item.totales.total|number_format(2, ',', '.') }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            {% if item.facturas is not empty %}
+                <strong>Facturas adjuntas en este turno ({{ item.facturas|length }}):</strong>
+                {% for f in item.facturas %}
+                    <div class="factura-box">
+                        <div style="font-size:10px; margin-bottom:4px;">
+                            Proveedor: <strong>{{ f.proveedor }}</strong> — Importe: <strong>$ {{ f.importe|number_format(2, ',', '.') }}</strong> ({{ f.fechaHora|date('H:i') }})
+                        </div>
+                        {% if f.esImagen and f.dataUri is not null %}
+                            <img src="{{ f.dataUri }}" alt="Factura {{ f.proveedor }}">
+                        {% else %}
+                            <div>Archivo adjunto: {{ f.nombreArchivo }}</div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    {% endfor %}
+</body>
+</html>
